@@ -7,8 +7,6 @@ import com.mosioj.entrainements.repositories.EntrainementRepository;
 import com.mosioj.entrainements.repositories.SavedTrainingRepository;
 import com.mosioj.entrainements.service.AbstractService;
 import com.mosioj.entrainements.service.response.ServiceResponse;
-import com.mosioj.entrainements.utils.db.HibernateUtil;
-import org.hibernate.exception.ConstraintViolationException;
 
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServletRequest;
@@ -28,27 +26,31 @@ public class SavedTrainingService extends AbstractService {
 
     @Override
     protected void servicePost(HttpServletRequest request, HttpServletResponse response) throws Exception {
-        final String trainingIdParam = "trainingId";
-        final String trainingParamValue = request.getParameter(trainingIdParam);
+        final String trainingParamValue = request.getParameter("trainingId");
         try {
-            getIntegerFromString(trainingParamValue).map(Integer::longValue)
-                                                    .flatMap(EntrainementRepository::getById)
-                                                    .map(t -> SavedTraining.of(getConnectedUser(request), t))
-                                                    .ifPresent(HibernateUtil::saveit);
+            getIntegerFromString(trainingParamValue)
+                    .map(Integer::longValue)
+                    .flatMap(EntrainementRepository::getById)
+                    .map(t -> SavedTraining.of(getConnectedUser(request), t))
+                    .ifPresent(SavedTrainingRepository::save);
+
             ServiceResponse.ok("OK", request).sentItAsJson(response);
-        } catch (ConstraintViolationException e) {
-            throw new Exception("cet entrainement fait déjà parti de vos favoris.");
+        } catch (Exception e) {
+            // Contrainte unique violée
+            throw new Exception("Cet entrainement fait déjà parti de vos favoris.");
         }
     }
 
     @Override
     protected void serviceDelete(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        final String trainingIdParam = "trainingId";
-        final String trainingParamValue = getParameterMapForPutAndDelete(request).get(trainingIdParam);
+        final String trainingParamValue = getParameterMapForPutAndDelete(request).get("trainingId");
         final User connectedUser = getConnectedUser(request);
-        getIntegerFromString(trainingParamValue).map(Integer::longValue)
-                                                .flatMap(EntrainementRepository::getById)
-                                                .ifPresent(t -> SavedTrainingRepository.delete(connectedUser, t));
+
+        getIntegerFromString(trainingParamValue)
+                .map(Integer::longValue)
+                .flatMap(EntrainementRepository::getById)
+                .ifPresent(t -> SavedTrainingRepository.delete(connectedUser, t));
+
         ServiceResponse.ok("OK", request).sentItAsJson(response);
     }
 }

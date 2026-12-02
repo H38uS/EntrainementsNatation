@@ -25,7 +25,9 @@ public class AuditTraining {
 
     private LocalDate dateSeance;
 
-    /** Size of the training, in meters */
+    /**
+     * Size of the training, in meters
+     */
     private int size;
 
     private Boolean isLongCourse;
@@ -39,7 +41,9 @@ public class AuditTraining {
 
     private String modificationType;
 
-    /** Default constructor. */
+    /**
+     * Default constructor.
+     */
     public AuditTraining() {
         // Used by Hibernate
     }
@@ -172,5 +176,61 @@ public class AuditTraining {
 
     public void setUpdatedBy(User user) {
         this.updatedBy = user;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getTrainingId() {
+        return trainingId;
+    }
+
+    public Coach getCoach() {
+        return coach;
+    }
+
+    public User getCreatedBy() {
+        return createdBy;
+    }
+
+    public String getText() {
+        return text;
+    }
+
+    public Boolean getRequiresPull() {
+        return requiresPull;
+    }
+
+    public Boolean getRequiresPlaques() {
+        return requiresPlaques;
+    }
+
+    public Boolean getRequiresPalmes() {
+        return requiresPalmes;
+    }
+
+    public LocalDate getDateSeance() {
+        return dateSeance;
+    }
+
+    public int getSize() {
+        return size;
+    }
+
+    public Boolean getIsLongCourse() {
+        return isLongCourse;
+    }
+
+    public Boolean getIsCourseSizeDefinedForSure() {
+        return isCourseSizeDefinedForSure;
+    }
+
+    public User getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public String getModificationType() {
+        return modificationType;
     }
 }

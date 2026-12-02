@@ -70,27 +70,27 @@ public class EntrainementRepository {
 
     public static Set<LocalDate> getDoublons() {
         String sql = """
-            SELECT t.date_seance
-            FROM TRAINING t
-            WHERE t.id IN (
-                SELECT MAX(o.id)
-                FROM TRAINING o
-                GROUP BY o.date_seance, o.coach, o.size
-                HAVING COUNT(1) > 1
-            )
-            LIMIT 10
-            """;
+                SELECT t.date_seance
+                FROM TRAINING t
+                WHERE t.id IN (
+                    SELECT MAX(o.id)
+                    FROM TRAINING o
+                    GROUP BY o.date_seance, o.coach, o.size
+                    HAVING COUNT(1) > 1
+                )
+                LIMIT 10
+                """;
 
         return new HashSet<>(jdbc.query(sql, (rs, i) -> rs.getObject("date_seance", LocalDate.class)));
     }
 
     public static List<Training> getTrainings(LocalDate date, int size, Coach coach) {
         String sql = """
-            SELECT * FROM TRAINING
-            WHERE size = :size
-              AND date_seance = :date
-              AND (coach = :coachId OR (:coachId IS NULL AND coach IS NULL))
-            """;
+                SELECT * FROM TRAINING
+                WHERE size = :size
+                  AND date_seance = :date
+                  AND (coach = :coachId OR (:coachId IS NULL AND coach IS NULL))
+                """;
 
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("size", size)
@@ -129,23 +129,23 @@ public class EntrainementRepository {
         String operator = criteria.shouldUseOrOperator() ? " OR " : " AND ";
 
         String sql = """
-            SELECT t.* FROM TRAINING t
-            WHERE t.size >= :minSize
-              AND t.size <= :maxSize
-              AND (
-                    EXTRACT(MONTH FROM t.date_seance) >= :from
-                    %s
-                    EXTRACT(MONTH FROM t.date_seance) <= :to
-                  )
-              AND (t.coach = :coachId OR :coachId IS NULL)
-              AND (DAYOFWEEK(t.date_seance) = :day OR :day IS NULL)
-              AND (:fav <> 1 OR EXISTS (
-                    SELECT 1 FROM SAVED_TRAINING s
-                    WHERE s.trainingId = t.id AND s.userId = :userId
-                  ))
-            ORDER BY %s
-            LIMIT :limit OFFSET :offset
-            """.formatted(operator, order);
+                SELECT t.* FROM TRAINING t
+                WHERE t.size >= :minSize
+                  AND t.size <= :maxSize
+                  AND (
+                        EXTRACT(MONTH FROM t.date_seance) >= :from
+                        %s
+                        EXTRACT(MONTH FROM t.date_seance) <= :to
+                      )
+                  AND (t.coach = :coachId OR :coachId IS NULL)
+                  AND (DAYOFWEEK(t.date_seance) = :day OR :day IS NULL)
+                  AND (:fav <> 1 OR EXISTS (
+                        SELECT 1 FROM SAVED_TRAINING s
+                        WHERE s.trainingId = t.id AND s.userId = :userId
+                      ))
+                ORDER BY %s
+                LIMIT :limit OFFSET :offset
+                """.formatted(operator, order);
 
         MapSqlParameterSource params = buildSearchParams(criteria)
                 .addValue("limit", limit)
@@ -158,21 +158,21 @@ public class EntrainementRepository {
         String operator = criteria.shouldUseOrOperator() ? " OR " : " AND ";
 
         String sql = """
-            SELECT COUNT(*) FROM TRAINING t
-            WHERE t.size >= :minSize
-              AND t.size <= :maxSize
-              AND (
-                    EXTRACT(MONTH FROM t.date_seance) >= :from
-                    %s
-                    EXTRACT(MONTH FROM t.date_seance) <= :to
-                  )
-              AND (t.coach = :coachId OR :coachId IS NULL)
-              AND (DAYOFWEEK(t.date_seance) = :day OR :day IS NULL)
-              AND (:fav <> 1 OR EXISTS (
-                    SELECT 1 FROM SAVED_TRAINING s
-                    WHERE s.trainingId = t.id AND s.userId = :userId
-                  ))
-            """.formatted(operator);
+                SELECT COUNT(*) FROM TRAINING t
+                WHERE t.size >= :minSize
+                  AND t.size <= :maxSize
+                  AND (
+                        EXTRACT(MONTH FROM t.date_seance) >= :from
+                        %s
+                        EXTRACT(MONTH FROM t.date_seance) <= :to
+                      )
+                  AND (t.coach = :coachId OR :coachId IS NULL)
+                  AND (DAYOFWEEK(t.date_seance) = :day OR :day IS NULL)
+                  AND (:fav <> 1 OR EXISTS (
+                        SELECT 1 FROM SAVED_TRAINING s
+                        WHERE s.trainingId = t.id AND s.userId = :userId
+                      ))
+                """.formatted(operator);
 
         Long count = jdbc.queryForObject(sql, buildSearchParams(criteria), Long.class);
         return count != null ? count : 0L;
@@ -229,9 +229,9 @@ public class EntrainementRepository {
 
     public static boolean exists(String trainingText) {
         String sql = """
-            SELECT COUNT(*) FROM TRAINING
-            WHERE REPLACE(text, ' ', '') = :text
-            """;
+                SELECT COUNT(*) FROM TRAINING
+                WHERE REPLACE(text, ' ', '') = :text
+                """;
 
         Long count = jdbc.queryForObject(sql,
                 Map.of("text", trainingText.replace(" ", "")),
@@ -244,20 +244,54 @@ public class EntrainementRepository {
     // Écriture
     // =====================================================================
 
+    public static void saveAudit(AuditTraining audit) {
+        String sql = """
+                INSERT INTO AUDIT_TRAINING (
+                    trainingId, coach, createdBy, text,
+                    requiresPull, requiresPlaques, requiresPalmes,
+                    date_seance, size, isLongCourse, isCourseSizeDefinedForSure,
+                    updatedAt, updatedBy, modificationType
+                ) VALUES (
+                    :trainingId, :coachId, :createdById, :text,
+                    :requiresPull, :requiresPlaques, :requiresPalmes,
+                    :dateSeance, :size, :isLongCourse, :isCourseSizeDefinedForSure,
+                    :updatedAt, :updatedById, :modificationType
+                )
+                """;
+
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("trainingId", audit.getTrainingId())
+                .addValue("coachId", audit.getCoach() != null ? audit.getCoach().getId() : null)
+                .addValue("createdById", audit.getCreatedBy() != null ? audit.getCreatedBy().getId() : null)
+                .addValue("text", audit.getText())
+                .addValue("requiresPull", audit.getRequiresPull())
+                .addValue("requiresPlaques", audit.getRequiresPlaques())
+                .addValue("requiresPalmes", audit.getRequiresPalmes())
+                .addValue("dateSeance", audit.getDateSeance())
+                .addValue("size", audit.getSize())
+                .addValue("isLongCourse", audit.getIsLongCourse())
+                .addValue("isCourseSizeDefinedForSure", audit.getIsCourseSizeDefinedForSure())
+                .addValue("updatedAt", LocalDateTime.now())
+                .addValue("updatedById", audit.getUpdatedBy() != null ? audit.getUpdatedBy().getId() : null)
+                .addValue("modificationType", audit.getModificationType());
+
+        jdbc.update(sql, params);
+    }
+
     public static long save(Training training) {
         String sql = """
-            INSERT INTO TRAINING (
-                text, size, date_seance, coach, createdBy,
-                requiresPull, requiresPlaques, requiresPalmes,
-                isLongCourse, isCourseSizeDefinedForSure,
-                createdAt, updatedAt
-            ) VALUES (
-                :text, :size, :dateSeance, :coachId, :createdById,
-                :requiresPull, :requiresPlaques, :requiresPalmes,
-                :isLongCourse, :isCourseSizeDefinedForSure,
-                :createdAt, :updatedAt
-            )
-            """;
+                INSERT INTO TRAINING (
+                    text, size, date_seance, coach, createdBy,
+                    requiresPull, requiresPlaques, requiresPalmes,
+                    isLongCourse, isCourseSizeDefinedForSure,
+                    createdAt, updatedAt
+                ) VALUES (
+                    :text, :size, :dateSeance, :coachId, :createdById,
+                    :requiresPull, :requiresPlaques, :requiresPalmes,
+                    :isLongCourse, :isCourseSizeDefinedForSure,
+                    :createdAt, :updatedAt
+                )
+                """;
 
         LocalDateTime now = LocalDateTime.now();
 
@@ -290,19 +324,19 @@ public class EntrainementRepository {
 
     public static void update(Training training) {
         String sql = """
-            UPDATE TRAINING SET
-                text = :text,
-                size = :size,
-                date_seance = :dateSeance,
-                coach = :coachId,
-                requiresPull = :requiresPull,
-                requiresPlaques = :requiresPlaques,
-                requiresPalmes = :requiresPalmes,
-                isLongCourse = :isLongCourse,
-                isCourseSizeDefinedForSure = :isCourseSizeDefinedForSure,
-                updatedAt = :updatedAt
-            WHERE id = :id
-            """;
+                UPDATE TRAINING SET
+                    text = :text,
+                    size = :size,
+                    date_seance = :dateSeance,
+                    coach = :coachId,
+                    requiresPull = :requiresPull,
+                    requiresPlaques = :requiresPlaques,
+                    requiresPalmes = :requiresPalmes,
+                    isLongCourse = :isLongCourse,
+                    isCourseSizeDefinedForSure = :isCourseSizeDefinedForSure,
+                    updatedAt = :updatedAt
+                WHERE id = :id
+                """;
 
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("id", training.getId())
@@ -331,18 +365,18 @@ public class EntrainementRepository {
 
             // Audit
             String auditSql = """
-                INSERT INTO AUDIT_TRAINING (
-                    trainingId, coach, createdBy, text,
-                    requiresPull, requiresPlaques, requiresPalmes,
-                    date_seance, size, isLongCourse, isCourseSizeDefinedForSure,
-                    updatedAt, updatedBy, modificationType
-                ) VALUES (
-                    :trainingId, :coachId, :createdById, :text,
-                    :requiresPull, :requiresPlaques, :requiresPalmes,
-                    :dateSeance, :size, :isLongCourse, :isCourseSizeDefinedForSure,
-                    :updatedAt, :updatedById, 'DELETE'
-                )
-                """;
+                    INSERT INTO AUDIT_TRAINING (
+                        trainingId, coach, createdBy, text,
+                        requiresPull, requiresPlaques, requiresPalmes,
+                        date_seance, size, isLongCourse, isCourseSizeDefinedForSure,
+                        updatedAt, updatedBy, modificationType
+                    ) VALUES (
+                        :trainingId, :coachId, :createdById, :text,
+                        :requiresPull, :requiresPlaques, :requiresPalmes,
+                        :dateSeance, :size, :isLongCourse, :isCourseSizeDefinedForSure,
+                        :updatedAt, :updatedById, 'DELETE'
+                    )
+                    """;
 
             MapSqlParameterSource auditParams = new MapSqlParameterSource()
                     .addValue("trainingId", training.getId())
