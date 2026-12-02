@@ -9,46 +9,65 @@ public class SearchCriteria {
 
     private Long id;
 
-    /** The minimal size of the training. */
+    /**
+     * The minimal size of the training.
+     */
     @Expose
     private Integer minimalSize;
 
-    /** The maximal size of the training. */
+    /**
+     * The maximal size of the training.
+     */
     @Expose
     private Integer maximalSize;
 
-    /** The starting month of the search, inclusive. 01 is for January. */
+    /**
+     * The starting month of the search, inclusive. 01 is for January.
+     */
     @Expose
     private Integer fromMonthInclusive;
 
-    /** The ending month of the search, inclusive. 01 is for January. */
+    /**
+     * The ending month of the search, inclusive. 01 is for January.
+     */
     @Expose
     private Integer toMonthInclusive;
 
-    /** The day of week. 1 = Monday, 2 = Tuesday, etc. */
+    /**
+     * The day of week. 1 = Monday, 2 = Tuesday, etc.
+     */
     @Expose
     private Integer dayOfWeek;
 
-    /** To filter the training with our own list of preferred ones. */
+    /**
+     * To filter the training with our own list of preferred ones.
+     */
     private boolean onlyInMyFav;
 
-    /** The user performing this search request. */
+    /**
+     * The user performing this search request.
+     */
     private User forUser;
 
-    /** This search coach */
+    /**
+     * This search coach
+     */
     @Expose
     private Coach coach;
 
-    /** The optional user that might have saved this. */
+    /**
+     * The optional user that might have saved this.
+     */
     private User savedBy;
 
     @CreationTimestamp
     @Expose
     private LocalDateTime createdAt;
 
-    /** Default constructor. */
+    /**
+     * Default constructor.
+     */
     private SearchCriteria() {
-        // For hibernate & factory.
     }
 
     /**
@@ -195,15 +214,15 @@ public class SearchCriteria {
     @Override
     public String toString() {
         return "SearchCriteria{" +
-               "minimalSize=" + minimalSize +
-               ", maximalSize=" + maximalSize +
-               ", fromMonthInclusive=" + fromMonthInclusive +
-               ", toMonthInclusive=" + toMonthInclusive +
-               ", dayOfWeek=" + dayOfWeek +
-               ", coach=" + coach +
-               ", forUser=" + forUser +
-               ", onlyInSavedOnes=" + onlyInMyFav +
-               '}';
+                "minimalSize=" + minimalSize +
+                ", maximalSize=" + maximalSize +
+                ", fromMonthInclusive=" + fromMonthInclusive +
+                ", toMonthInclusive=" + toMonthInclusive +
+                ", dayOfWeek=" + dayOfWeek +
+                ", coach=" + coach +
+                ", forUser=" + forUser +
+                ", onlyInSavedOnes=" + onlyInMyFav +
+                '}';
     }
 
     /**

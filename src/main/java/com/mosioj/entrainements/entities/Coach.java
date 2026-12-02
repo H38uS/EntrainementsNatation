@@ -15,10 +15,6 @@ public class Coach {
     @Expose
     private String club;
 
-    public Coach() {
-        // Nothing to do, for Hibernate...
-    }
-
     /**
      * Class constructor.
      *

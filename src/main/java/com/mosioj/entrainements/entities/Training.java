@@ -49,7 +49,9 @@ public class Training {
     @Expose
     private boolean isSavedByCurrentUser;
 
-    /** Size of the training, in meters */
+    /**
+     * Size of the training, in meters
+     */
     @Expose
     private int size;
 
@@ -66,9 +68,7 @@ public class Training {
 
     private LocalDateTime updatedAt;
 
-    /** Default constructor. */
     public Training() {
-        // Used by Hibernate
     }
 
     public Training(String trainingText, LocalDate date) {

@@ -42,7 +42,6 @@ public class AuditTraining {
      * Default constructor.
      */
     public AuditTraining() {
-        // Used by Hibernate
     }
 
     /**

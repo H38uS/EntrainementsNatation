@@ -19,11 +19,7 @@ public class SavedTraining {
     @Expose
     private LocalDateTime createdAt;
 
-    /**
-     * Used by hibernate.
-     */
     public SavedTraining() {
-        // Used by hibernate
     }
 
     /**
