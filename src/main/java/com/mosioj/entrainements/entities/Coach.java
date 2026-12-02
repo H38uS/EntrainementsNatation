@@ -45,10 +45,10 @@ public class Coach {
     @Override
     public String toString() {
         return "Coach{" +
-               "id=" + id +
-               ", name='" + name + '\'' +
-               ", club='" + club + '\'' +
-               '}';
+                "id=" + id +
+                ", name='" + name + '\'' +
+                ", club='" + club + '\'' +
+                '}';
     }
 
     @Override
@@ -62,5 +62,17 @@ public class Coach {
     @Override
     public int hashCode() {
         return Objects.hash(id);
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    public void setClub(String club) {
+        this.club = club;
     }
 }

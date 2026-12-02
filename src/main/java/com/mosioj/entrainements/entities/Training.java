@@ -73,20 +73,24 @@ public class Training {
 
     public Training(String trainingText, LocalDate date) {
         text = trainingText == null ? "" : trainingText.trim();
-        text = text.replaceAll("’", "'").replaceAll("–", "-");
-        dateSeance = date;
+        text = text.replace("’", "'").replace("–", "-");
         requiresPull = StringUtils.containsIgnoreCase(text, "pull");
         requiresPlaques = StringUtils.containsIgnoreCase(text, "plaq");
         requiresPalmes = StringUtils.containsIgnoreCase(text, "palm");
         postLoad();
+        setDateSeance(date);
     }
 
-    private void postLoad() {
+    public void postLoad() {
         smileyText = TextUtils.transformCodeToSmiley(text);
         htmlText = TextUtils.interpreteMarkDown(TextUtils.prepareForMarkDown(smileyText));
+    }
+
+    public void setDateSeance(LocalDate dateSeance) {
+        this.dateSeance = dateSeance;
         if (dateSeance != null) {
             dateSeanceString = dateSeance.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy")
-                                                                  .withLocale(Locale.FRENCH));
+                    .withLocale(Locale.FRENCH));
             dateSeanceString = dateSeanceString.substring(0, 1).toUpperCase() + dateSeanceString.substring(1);
         }
     }
@@ -256,5 +260,25 @@ public class Training {
         if (o == null || getClass() != o.getClass()) return false;
         Training training = (Training) o;
         return id.equals(training.id);
+    }
+
+    public void setRequiresPull(Boolean requiresPull) {
+        this.requiresPull = requiresPull;
+    }
+
+    public void setRequiresPlaques(Boolean requiresPlaques) {
+        this.requiresPlaques = requiresPlaques;
+    }
+
+    public void setRequiresPalmes(Boolean requiresPalmes) {
+        this.requiresPalmes = requiresPalmes;
+    }
+
+    public void setIsCourseSizeDefinedForSure(Boolean isCourseSizeDefinedForSure) {
+        this.isCourseSizeDefinedForSure = isCourseSizeDefinedForSure;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }

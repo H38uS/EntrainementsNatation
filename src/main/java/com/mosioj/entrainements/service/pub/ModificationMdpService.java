@@ -1,7 +1,7 @@
 package com.mosioj.entrainements.service.pub;
 
 import com.mosioj.entrainements.entities.User;
-import com.mosioj.entrainements.repositories.PasswordResetRequestRepositoy;
+import com.mosioj.entrainements.repositories.PasswordResetRequestRepository;
 import com.mosioj.entrainements.repositories.UserRepository;
 import com.mosioj.entrainements.service.AbstractService;
 import com.mosioj.entrainements.service.response.ServiceResponse;
@@ -68,7 +68,7 @@ public class ModificationMdpService extends AbstractService {
         // On vérifie qu'on a bien une demande qui correspond...
         long userId = userIdParam.get();
         long token = tokenParam.get();
-        if (!PasswordResetRequestRepositoy.exists(userId, token)) {
+        if (!PasswordResetRequestRepository.exists(userId, token)) {
             String message = "Aucune demande trouvée en paramètre.";
             ServiceResponse.ko(message, request).sentItAsJson(response);
             return;
@@ -90,7 +90,7 @@ public class ModificationMdpService extends AbstractService {
                 Transaction t = s.beginTransaction();
                 user.setPassword(hash);
                 s.update(user);
-                PasswordResetRequestRepositoy.getRequest(s, token, userId).ifPresent(s::delete);
+                PasswordResetRequestRepository.getRequest(s, token, userId).ifPresent(s::delete);
                 t.commit();
             });
         } catch (RuntimeException e) {

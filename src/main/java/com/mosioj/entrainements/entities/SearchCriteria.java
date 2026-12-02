@@ -222,4 +222,16 @@ public class SearchCriteria {
         this.savedBy = newOne.savedBy;
         return this;
     }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public User getSavedBy() {
+        return savedBy;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
 }

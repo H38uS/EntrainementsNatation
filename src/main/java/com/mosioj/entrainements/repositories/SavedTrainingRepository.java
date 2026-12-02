@@ -3,72 +3,102 @@ package com.mosioj.entrainements.repositories;
 import com.mosioj.entrainements.entities.SavedTraining;
 import com.mosioj.entrainements.entities.Training;
 import com.mosioj.entrainements.entities.User;
-import com.mosioj.entrainements.utils.db.HibernateUtil;
-import org.hibernate.Session;
-import org.hibernate.Transaction;
-import org.hibernate.query.Query;
+import com.mosioj.entrainements.utils.db.JdbcUtil;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class SavedTrainingRepository {
 
+    private static final NamedParameterJdbcTemplate jdbc = JdbcUtil.getJdbc();
+
     private SavedTrainingRepository() {
-        // Forbidden.
+        // Forbidden
     }
 
-    /**
-     * @param user The user.
-     * @return The list of training saved by the given user.
-     */
+    private static final RowMapper<SavedTraining> SAVED_MAPPER = (rs, rowNum) -> {
+        SavedTraining st = new SavedTraining();
+        st.setId(rs.getLong("id"));
+
+        Long userId = rs.getObject("userId", Long.class);
+        if (userId != null) {
+            UserRepository.getUser(userId).ifPresent(st::setByUser);
+        }
+
+        Long trainingId = rs.getObject("trainingId", Long.class);
+        if (trainingId != null) {
+            EntrainementRepository.getById(trainingId).ifPresent(st::setTraining);
+        }
+
+        st.setCreatedAt(rs.getObject("createdAt", LocalDateTime.class));
+        return st;
+    };
+
     public static List<Training> getSavedTrainingsOf(User user) {
-        final String queryText = "FROM SAVED_TRAINING " +
-                                 "WHERE userId = :user " +
-                                 "ORDER BY createdAt";
-        return HibernateUtil.doQueryFetch(s -> {
-            Query<SavedTraining> query = s.createQuery(queryText, SavedTraining.class);
-            query.setParameter("user", user);
-            return query.list().stream().map(SavedTraining::getTraining).collect(Collectors.toList());
-        });
+        String sql = """
+            SELECT st.* FROM SAVED_TRAINING st
+            WHERE st.userId = :userId
+            ORDER BY st.createdAt
+            """;
+
+        List<SavedTraining> saved = jdbc.query(
+                sql,
+                Map.of("userId", user.getId()),
+                SAVED_MAPPER
+        );
+
+        return saved.stream()
+                .map(SavedTraining::getTraining)
+                .collect(Collectors.toList());
     }
 
-    /**
-     * @param user     The user.
-     * @param training The training.
-     * @return The optional saved training if an instance exists.
-     */
     public static Optional<SavedTraining> of(User user, Training training) {
-        return HibernateUtil.doQueryOptional(s -> of(user, training, s));
+        String sql = """
+            SELECT * FROM SAVED_TRAINING
+            WHERE userId = :userId
+              AND trainingId = :trainingId
+            """;
+
+        List<SavedTraining> list = jdbc.query(
+                sql,
+                Map.of(
+                        "userId", user.getId(),
+                        "trainingId", training.getId()
+                ),
+                SAVED_MAPPER
+        );
+        return list.stream().findFirst();
     }
 
-    /**
-     * Deletes this training from the saved items of this user, if any.
-     *
-     * @param user     The user.
-     * @param training The training.
-     */
     public static void delete(User user, Training training) {
-        HibernateUtil.doSomeWork(s -> {
-            Transaction t = s.beginTransaction();
-            of(user, training, s).ifPresent(s::delete);
-            t.commit();
-        });
+        jdbc.update(
+                "DELETE FROM SAVED_TRAINING WHERE userId = :userId AND trainingId = :trainingId",
+                Map.of(
+                        "userId", user.getId(),
+                        "trainingId", training.getId()
+                )
+        );
     }
 
-    /**
-     * @param user     The user.
-     * @param training The training.
-     * @param session  The session.
-     * @return The optional saved training if an instance exists.
-     */
-    public static Optional<SavedTraining> of(User user, Training training, Session session) {
-        final String queryText = "FROM SAVED_TRAINING " +
-                                 "WHERE userId = :user " +
-                                 "  AND training = :training";
-        Query<SavedTraining> query = session.createQuery(queryText, SavedTraining.class);
-        query.setParameter("user", user);
-        query.setParameter("training", training);
-        return query.uniqueResultOptional();
+    public static void save(SavedTraining savedTraining) {
+        String sql = """
+            INSERT INTO SAVED_TRAINING (userId, trainingId, createdAt)
+            VALUES (:userId, :trainingId, :createdAt)
+            """;
+
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("userId", savedTraining.getByUser().getId())
+                .addValue("trainingId", savedTraining.getTraining().getId())
+                .addValue("createdAt", savedTraining.getCreatedAt() != null
+                        ? savedTraining.getCreatedAt()
+                        : LocalDateTime.now());
+
+        jdbc.update(sql, params);
     }
 }

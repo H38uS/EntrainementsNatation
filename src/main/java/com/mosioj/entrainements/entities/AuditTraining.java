@@ -113,4 +113,64 @@ public class AuditTraining {
         AuditTraining training = (AuditTraining) o;
         return id.equals(training.id);
     }
+
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    public void setTrainingId(long trainingId) {
+        this.trainingId = trainingId;
+    }
+
+    public void setText(String text) {
+        this.text = text;
+    }
+
+    public void setRequiresPull(Boolean requiresPull) {
+        this.requiresPull = requiresPull;
+    }
+
+    public void setRequiresPlaques(Boolean requiresPlaques) {
+        this.requiresPlaques = requiresPlaques;
+    }
+
+    public void setRequiresPalmes(Boolean requiresPalmes) {
+        this.requiresPalmes = requiresPalmes;
+    }
+
+    public void setDateSeance(LocalDate dateSeance) {
+        this.dateSeance = dateSeance;
+    }
+
+    public void setSize(int size) {
+        this.size = size;
+    }
+
+    public void setIsLongCourse(Boolean isLongCourse) {
+        this.isLongCourse = isLongCourse;
+    }
+
+    public void setIsCourseSizeDefinedForSure(Boolean isCourseSizeDefinedForSure) {
+        this.isCourseSizeDefinedForSure = isCourseSizeDefinedForSure;
+    }
+
+    public void setModificationType(String modificationType) {
+        this.modificationType = modificationType;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public void setCoach(Coach coach) {
+        this.coach = coach;
+    }
+
+    public void setCreatedBy(User user) {
+        this.createdBy = user;
+    }
+
+    public void setUpdatedBy(User user) {
+        this.updatedBy = user;
+    }
 }

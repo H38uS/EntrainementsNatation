@@ -48,4 +48,24 @@ public class PasswordResetRequest {
 		}
 		return LocalDateTime.now().isBefore(createdAt.plusHours(VALIDITY_PERIOD_IN_HOURS)); 
 	}
+
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+	public Long getToken() {
+		return token;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
 }

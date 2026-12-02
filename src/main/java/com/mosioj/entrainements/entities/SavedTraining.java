@@ -72,4 +72,24 @@ public class SavedTraining {
     public int hashCode() {
         return Objects.hash(id);
     }
+
+    public User getByUser() {
+        return byUser;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    public void setByUser(User user) {
+        this.byUser = user;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
 }
