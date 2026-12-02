@@ -2,62 +2,41 @@ package com.mosioj.entrainements.entities;
 
 import org.hibernate.annotations.UpdateTimestamp;
 
-import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-@Entity(name = "AUDIT_TRAINING")
 public class AuditTraining {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column
     private Long trainingId;
 
-    @ManyToOne
-    @JoinColumn(name = "coach")
     private Coach coach;
 
-    @ManyToOne
-    @JoinColumn(name = "createdBy")
     private User createdBy;
 
-    @Column(length = 4000)
     private String text;
 
-    @Column
     private Boolean requiresPull;
 
-    @Column
     private Boolean requiresPlaques;
 
-    @Column
     private Boolean requiresPalmes;
 
-    @Column(name = "date_seance")
     private LocalDate dateSeance;
 
     /** Size of the training, in meters */
-    @Column(nullable = false)
     private int size;
 
-    @Column(nullable = false)
     private Boolean isLongCourse;
 
-    @Column(nullable = false)
     private Boolean isCourseSizeDefinedForSure;
 
-    @Column
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    @ManyToOne
-    @JoinColumn(name = "updatedBy")
     private User updatedBy;
 
-    @Column(length = 50)
     private String modificationType;
 
     /** Default constructor. */

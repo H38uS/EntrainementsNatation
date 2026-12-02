@@ -2,15 +2,8 @@ package com.mosioj.entrainements.entities;
 
 import java.time.LocalDateTime;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-
 import org.hibernate.annotations.CreationTimestamp;
 
-@Entity(name = "PASSWORD_RESET_REQUEST")
 public class PasswordResetRequest {
 
 	/**
@@ -18,17 +11,12 @@ public class PasswordResetRequest {
 	 */
 	private static final int VALIDITY_PERIOD_IN_HOURS = 3;
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(name = "user_id")
 	private Long userId;
 	
-	@Column
 	private Long token;
 
-	@Column(updatable = false)
 	@CreationTimestamp
 	private LocalDateTime createdAt;
 

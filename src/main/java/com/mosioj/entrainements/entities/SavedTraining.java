@@ -3,30 +3,20 @@ package com.mosioj.entrainements.entities;
 import com.google.gson.annotations.Expose;
 import org.hibernate.annotations.CreationTimestamp;
 
-import javax.persistence.*;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-@Entity(name = "SAVED_TRAINING")
-@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"userId", "trainingId"}))
 public class SavedTraining {
 
-    @Id
     @Expose
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "userId")
     @Expose
     private User byUser;
 
-    @ManyToOne
-    @JoinColumn(name = "trainingId")
     @Expose
     private Training training;
 
-    @Column(updatable = false)
     @CreationTimestamp
     @Expose
     private LocalDateTime createdAt;

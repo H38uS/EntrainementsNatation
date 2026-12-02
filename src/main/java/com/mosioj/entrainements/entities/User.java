@@ -4,46 +4,34 @@ import com.google.gson.annotations.Expose;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import javax.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
-@Entity(name = "USERS")
 public class User implements Serializable {
 
     private static final long serialVersionUID = 7850514070863185385L;
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Expose
     private Long id;
 
-    @Column(length = 50, unique = true)
     @Expose
     private String email;
 
-    @Column(length = 50)
     private String name;
 
-    @Column(length = 300)
     private String password;
 
-    @OneToMany(fetch = FetchType.EAGER)
-    @JoinColumn(name = "email", referencedColumnName = "email")
     @Expose
     private Set<UserRole> roles;
 
-    @OneToMany(mappedBy = "byUser", cascade = CascadeType.ALL)
     private List<SavedTraining> savedTrainings;
 
-    @Column(updatable = false)
     @CreationTimestamp
     @Expose
     private LocalDateTime createdAt;
 
-    @Column()
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 

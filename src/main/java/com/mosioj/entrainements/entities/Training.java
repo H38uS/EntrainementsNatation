@@ -4,10 +4,7 @@ import com.google.gson.annotations.Expose;
 import com.mosioj.entrainements.utils.TextUtils;
 import com.mosioj.entrainements.utils.date.DateUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
-import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -15,82 +12,58 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-@Entity(name = "TRAINING")
 public class Training {
 
-    @Id
     @Expose
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "coach")
     @Expose
     private Coach coach;
 
-    @ManyToOne
-    @JoinColumn(name = "createdBy")
     @Expose
     private User createdBy;
 
-    @Column(length = 4000)
     private String text;
 
-    @Transient
     @Expose
     private String smileyText;
 
-    @Transient
     @Expose
     private String htmlText;
 
-    @Column
     @Expose
     private Boolean requiresPull;
 
-    @Column
     @Expose
     private Boolean requiresPlaques;
 
-    @Column
     @Expose
     private Boolean requiresPalmes;
 
-    @Column(name = "date_seance")
     @Expose
     private LocalDate dateSeance;
 
-    @Transient
     @Expose
     private String dateSeanceString;
 
-    @Transient
     @Expose
     private boolean isSavedByCurrentUser;
 
     /** Size of the training, in meters */
-    @Column(nullable = false)
     @Expose
     private int size;
 
-    @Column(nullable = false)
     @Expose
     private Boolean isLongCourse = false;
 
-    @Column(nullable = false)
     @Expose
     private Boolean isCourseSizeDefinedForSure = false;
 
-    @OneToMany(mappedBy = "training", cascade = CascadeType.REMOVE)
     private List<SavedTraining> savedByUsers;
 
-    @Column(updatable = false)
-    @CreationTimestamp
     @Expose
     private LocalDateTime createdAt;
 
-    @Column
-    @UpdateTimestamp
     private LocalDateTime updatedAt;
 
     /** Default constructor. */
@@ -108,7 +81,6 @@ public class Training {
         postLoad();
     }
 
-    @PostLoad
     private void postLoad() {
         smileyText = TextUtils.transformCodeToSmiley(text);
         htmlText = TextUtils.interpreteMarkDown(TextUtils.prepareForMarkDown(smileyText));

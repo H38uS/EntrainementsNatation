@@ -3,61 +3,45 @@ package com.mosioj.entrainements.entities;
 import com.google.gson.annotations.Expose;
 import org.hibernate.annotations.CreationTimestamp;
 
-import javax.persistence.*;
 import java.time.LocalDateTime;
 
-@Entity(name = "SEARCH_CRITERIA")
 public class SearchCriteria {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     /** The minimal size of the training. */
-    @Column
     @Expose
     private Integer minimalSize;
 
     /** The maximal size of the training. */
-    @Column
     @Expose
     private Integer maximalSize;
 
     /** The starting month of the search, inclusive. 01 is for January. */
-    @Column
     @Expose
     private Integer fromMonthInclusive;
 
     /** The ending month of the search, inclusive. 01 is for January. */
-    @Column
     @Expose
     private Integer toMonthInclusive;
 
     /** The day of week. 1 = Monday, 2 = Tuesday, etc. */
-    @Column
     @Expose
     private Integer dayOfWeek;
 
     /** To filter the training with our own list of preferred ones. */
-    @Transient
     private boolean onlyInMyFav;
 
     /** The user performing this search request. */
-    @Transient
     private User forUser;
 
     /** This search coach */
-    @ManyToOne
-    @JoinColumn(name = "coach")
     @Expose
     private Coach coach;
 
     /** The optional user that might have saved this. */
-    @ManyToOne
-    @JoinColumn(name = "savedBy", unique = true)
     private User savedBy;
 
-    @Column(updatable = false)
     @CreationTimestamp
     @Expose
     private LocalDateTime createdAt;
