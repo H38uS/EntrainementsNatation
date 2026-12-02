@@ -2,8 +2,6 @@ package com.mosioj.entrainements.entities;
 
 import java.time.LocalDateTime;
 
-import org.hibernate.annotations.CreationTimestamp;
-
 public class PasswordResetRequest {
 
 	/**
@@ -17,7 +15,6 @@ public class PasswordResetRequest {
 	
 	private Long token;
 
-	@CreationTimestamp
 	private LocalDateTime createdAt;
 
 	/** Default constructor for Hibernate */

@@ -1,7 +1,5 @@
 package com.mosioj.entrainements.entities;
 
-import org.hibernate.annotations.UpdateTimestamp;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -34,7 +32,6 @@ public class AuditTraining {
 
     private Boolean isCourseSizeDefinedForSure;
 
-    @UpdateTimestamp
     private LocalDateTime updatedAt;
 
     private User updatedBy;

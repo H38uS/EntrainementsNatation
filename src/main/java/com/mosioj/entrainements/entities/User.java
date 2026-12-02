@@ -1,8 +1,6 @@
 package com.mosioj.entrainements.entities;
 
 import com.google.gson.annotations.Expose;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -28,11 +26,9 @@ public class User implements Serializable {
 
     private List<SavedTraining> savedTrainings;
 
-    @CreationTimestamp
     @Expose
     private LocalDateTime createdAt;
 
-    @UpdateTimestamp
     private LocalDateTime updatedAt;
 
     protected User() {

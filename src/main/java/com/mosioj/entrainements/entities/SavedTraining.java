@@ -1,7 +1,6 @@
 package com.mosioj.entrainements.entities;
 
 import com.google.gson.annotations.Expose;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -17,7 +16,6 @@ public class SavedTraining {
     @Expose
     private Training training;
 
-    @CreationTimestamp
     @Expose
     private LocalDateTime createdAt;
 
