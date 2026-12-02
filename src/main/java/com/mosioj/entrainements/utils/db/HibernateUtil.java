@@ -6,9 +6,6 @@ import org.hibernate.Transaction;
 
 import javax.persistence.EntityManagerFactory;
 import javax.persistence.Persistence;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import java.util.TimeZone;
 
 public class HibernateUtil {
@@ -30,50 +27,6 @@ public class HibernateUtil {
     public static void doSomeWork(HibernateSessionOperation operation) {
         try (Session session = HibernateUtil.getASession()) {
             operation.work(session);
-        }
-    }
-
-    /**
-     * @param <T>       The type of result.
-     * @param operation The operation to perform.
-     * @return The optional row found.
-     */
-    public static <T> List<T> doQueryFetch(HibernateSessionQueryFetch<T> operation) {
-        try (Session session = HibernateUtil.getASession()) {
-            return operation.fetch(session);
-        }
-    }
-
-    /**
-     * @param <T>       The type of result.
-     * @param operation The operation to perform.
-     * @return The optional row found.
-     */
-    public static <T> Set<T> doQueryFetchAsSet(HibernateSessionQueryFetchAsSet<T> operation) {
-        try (Session session = HibernateUtil.getASession()) {
-            return operation.fetch(session);
-        }
-    }
-
-    /**
-     * @param <T>       The type of result.
-     * @param operation The operation to perform.
-     * @return The list of rows found.
-     */
-    public static <T> Optional<T> doQueryOptional(HibernateSessionQueryOptional<T> operation) {
-        try (Session session = HibernateUtil.getASession()) {
-            return operation.fetch(session);
-        }
-    }
-
-    /**
-     * @param <T>       The type of result.
-     * @param operation The operation to perform.
-     * @return The list of rows found.
-     */
-    public static <T> T doQuerySingle(HibernateSessionQuerySingleResult<T> operation) {
-        try (Session session = HibernateUtil.getASession()) {
-            return operation.fetch(session);
         }
     }
 
