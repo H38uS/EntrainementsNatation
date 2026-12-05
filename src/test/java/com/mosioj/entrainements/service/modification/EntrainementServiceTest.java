@@ -79,6 +79,7 @@ public class EntrainementServiceTest extends AbstractServiceTest<EntrainementSer
 
     @Test
     public void shouldNotAcceptSimilarTrainingWithoutForceToken(@Mock HttpServletRequest request) throws Exception {
+        final String uniqueSuffix = " __TEST_" + System.nanoTime();
         final String trainingText = """
                 300 nl dos 200 batt (50 par côté) 100 4n
                 300 pull (2/3/4 temps enchaîné) 200 jbs spé 100 4n
@@ -86,30 +87,33 @@ public class EntrainementServiceTest extends AbstractServiceTest<EntrainementSer
                 8x100 plaque palmes dép 1'20
                 3 allure moyenne 1 vite
                 
-                100 souple\s
+                100 souple
                 
                 3x
-                200 nl pull plaque\s
-                100 spé éduc\s
+                200 nl pull plaque
+                100 spé éduc
                 2x50 max dép 1'30
-                100 souple""";
+                100 souple""" + uniqueSuffix;
+
         final LocalDate date1 = LocalDate.of(2020, 2, 28);
         final LocalDate date2 = LocalDate.of(2020, 2, 27);
         final int size = 3600;
         final Coach coach = CoachRepository.getCoachForName("Alice").orElseThrow(Exception::new);
 
+        // Nettoyage date / coach / taille
         Stream.of(date1, date2).forEach(d -> {
-            EntrainementRepository.getTrainings(d, size, coach)
-                    .stream()
+            EntrainementRepository.getTrainings(d, size, coach).stream()
                     .map(Training::getId)
                     .forEach(t -> EntrainementRepository.deleteIt(t, null));
             assertEquals(0, EntrainementRepository.getTrainings(d, size, coach).size());
         });
-        EntrainementRepository.getTrainings(date1, 3400, coach)
-                .stream()
+        EntrainementRepository.getTrainings(date1, 3400, coach).stream()
                 .map(Training::getId)
                 .forEach(t -> EntrainementRepository.deleteIt(t, null));
         assertEquals(0, EntrainementRepository.getTrainings(date1, 3400, coach).size());
+
+        // S'assurer que exists() est faux pour ce texte unique
+        assertFalse(EntrainementRepository.exists(trainingText));
 
         Map<String, String[]> parameters = new LinkedHashMap<>();
         parameters.put("training", new String[]{trainingText});
@@ -122,6 +126,7 @@ public class EntrainementServiceTest extends AbstractServiceTest<EntrainementSer
         assertTrue(resp.isOK(), "Response => " + resp);
         assertEquals(1, EntrainementRepository.getTrainings(date1, size, coach).size());
 
+        // ... reste du test inchangé (force, autre size, autre date)
         parameters.put("training", new String[]{trainingText + " with some more additionals"});
         resp = doPost(request);
         assertFalse(resp.isOK(), "Response => " + resp);

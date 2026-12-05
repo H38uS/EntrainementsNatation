@@ -6,8 +6,8 @@ import com.mosioj.entrainements.entities.User;
 import com.mosioj.entrainements.filter.LoginFilter;
 import com.mosioj.entrainements.repositories.CoachRepository;
 import com.mosioj.entrainements.repositories.SearchCriteriaRepository;
-import com.mosioj.entrainements.repositories.UserRepository;
 import com.mosioj.entrainements.service.AbstractServiceTest;
+import com.mosioj.entrainements.utils.TestUtils;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 
@@ -31,7 +31,7 @@ public class SearchCriteriaServiceTest extends AbstractServiceTest<SearchCriteri
 
         // Required objects
         Coach coach = CoachRepository.getCoach().stream().findAny().orElseThrow(SQLException::new);
-        User user = UserRepository.getUser(1).orElseThrow(SQLException::new);
+        User user = TestUtils.anyUser();
         SearchCriteriaRepository.deleteTheOneOf(user);
         assertEquals(Optional.empty(), SearchCriteriaRepository.of(user));
 
@@ -68,7 +68,7 @@ public class SearchCriteriaServiceTest extends AbstractServiceTest<SearchCriteri
 
         // Required objects
         Coach coach = CoachRepository.getCoach().stream().findAny().orElseThrow(SQLException::new);
-        User user = UserRepository.getUser(1).orElseThrow(SQLException::new);
+        User user = TestUtils.anyUser();
         SearchCriteriaRepository.deleteTheOneOf(user);
         assertEquals(Optional.empty(), SearchCriteriaRepository.of(user));
 

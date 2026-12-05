@@ -6,10 +6,10 @@ import com.mosioj.entrainements.entities.User;
 import com.mosioj.entrainements.filter.LoginFilter;
 import com.mosioj.entrainements.repositories.EntrainementRepository;
 import com.mosioj.entrainements.repositories.SavedTrainingRepository;
-import com.mosioj.entrainements.repositories.UserRepository;
 import com.mosioj.entrainements.service.AbstractServiceTest;
 import com.mosioj.entrainements.service.response.EntrainementServiceResponse;
 import com.mosioj.entrainements.service.response.ServiceResponse;
+import com.mosioj.entrainements.utils.TestUtils;
 import com.mosioj.entrainements.utils.TextUtils;
 import org.junit.jupiter.api.Test;
 import org.mockito.AdditionalMatchers;
@@ -62,14 +62,17 @@ public class EntrainementsSearchServiceTest extends AbstractServiceTest<Entraine
         trainings.getTrainings().forEach(t -> assertNotNull(t.getHtmlText()));
         Training training = trainings.getTrainings().stream().findAny().orElseThrow(Exception::new);
         Training dbTraining = EntrainementRepository.getById(training.getId()).orElseThrow(Exception::new);
-        assertEquals(TextUtils.interpreteMarkDown(TextUtils.transformCodeToSmiley(dbTraining.getText())), training.getHtmlText());
+        String expectedHtml = TextUtils.interpreteMarkDown(
+                TextUtils.prepareForMarkDown(
+                        TextUtils.transformCodeToSmiley(dbTraining.getText())));
+        assertEquals(expectedHtml, training.getHtmlText());
     }
 
     @Test
     public void userCanFilterInHisFav(@Mock HttpServletRequest r1, @Mock HttpServletRequest r2) throws SQLException {
 
         // Connected user
-        User user = UserRepository.getUser(1).orElseThrow(SQLException::new);
+        User user = TestUtils.anyUser();
         when(r1.getAttribute(LoginFilter.PARAM_CONNECTED_USER)).thenReturn(user);
 
         // One saved training
@@ -83,10 +86,10 @@ public class EntrainementsSearchServiceTest extends AbstractServiceTest<Entraine
         MyServiceResponse resp = doGet(r1, MyServiceResponse.class);
         assertTrue(resp.isOK());
         List<Training> trainings = resp.getMessage()
-                                       .getTrainings()
-                                       .stream()
-                                       .filter(t -> SavedTrainingRepository.of(user, t).isEmpty())
-                                       .collect(Collectors.toList());
+                .getTrainings()
+                .stream()
+                .filter(t -> SavedTrainingRepository.of(user, t).isEmpty())
+                .collect(Collectors.toList());
         assertFalse(trainings.isEmpty(), "Aucun entrainement non favoris...");
 
         when(r2.getParameter(AdditionalMatchers.not(ArgumentMatchers.eq("only_favs")))).thenReturn("");
@@ -96,10 +99,10 @@ public class EntrainementsSearchServiceTest extends AbstractServiceTest<Entraine
         assertTrue(resp.isOK());
 
         trainings = resp.getMessage()
-                        .getTrainings()
-                        .stream()
-                        .filter(t -> SavedTrainingRepository.of(user, t).isEmpty())
-                        .toList();
+                .getTrainings()
+                .stream()
+                .filter(t -> SavedTrainingRepository.of(user, t).isEmpty())
+                .toList();
         assertTrue(trainings.isEmpty(), "Ces entrainements ne sont pas dans les favoris... => " + trainings);
     }
 

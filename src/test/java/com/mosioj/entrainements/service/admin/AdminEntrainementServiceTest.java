@@ -5,8 +5,8 @@ import com.mosioj.entrainements.entities.Training;
 import com.mosioj.entrainements.entities.User;
 import com.mosioj.entrainements.repositories.EntrainementRepository;
 import com.mosioj.entrainements.repositories.SavedTrainingRepository;
-import com.mosioj.entrainements.repositories.UserRepository;
 import com.mosioj.entrainements.service.AbstractServiceTest;
+import com.mosioj.entrainements.utils.TestUtils;
 import com.mosioj.entrainements.utils.TextUtils;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -60,7 +60,7 @@ public class AdminEntrainementServiceTest extends AbstractServiceTest<AdminEntra
 
     @Test
     public void testDeleteIsRemovingTheAttachedSavedTraining(@Mock HttpServletRequest request) throws Exception {
-        final User user = UserRepository.getUser(1).orElseThrow(SQLException::new);
+        final User user = TestUtils.anyUser();
         final String trainingText = "mon 👩‍🦰👱‍♀entrainement créé";
         Training training = new Training(trainingText, LocalDate.now());
         training.withSize(2000);

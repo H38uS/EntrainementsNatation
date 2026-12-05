@@ -37,7 +37,7 @@ public class SavedTrainingService extends AbstractService {
             ServiceResponse.ok("OK", request).sentItAsJson(response);
         } catch (Exception e) {
             // Contrainte unique violée
-            throw new Exception("Cet entrainement fait déjà parti de vos favoris.");
+            throw new Exception("cet entrainement fait déjà parti de vos favoris.");
         }
     }
 

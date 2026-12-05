@@ -5,8 +5,8 @@ import com.mosioj.entrainements.entities.User;
 import com.mosioj.entrainements.filter.LoginFilter;
 import com.mosioj.entrainements.repositories.EntrainementRepository;
 import com.mosioj.entrainements.repositories.SavedTrainingRepository;
-import com.mosioj.entrainements.repositories.UserRepository;
 import com.mosioj.entrainements.service.AbstractServiceTest;
+import com.mosioj.entrainements.utils.TestUtils;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 
@@ -27,7 +27,7 @@ public class SavedTrainingServiceTest extends AbstractServiceTest<SavedTrainingS
     public void testInsertAndThenDelete(@Mock HttpServletRequest request) throws SQLException, IOException {
 
         Training training = EntrainementRepository.getATraining().orElseThrow(SQLException::new);
-        User user = UserRepository.getUser(1).orElseThrow(SQLException::new);
+        User user = TestUtils.anyUser();
         when(request.getAttribute(LoginFilter.PARAM_CONNECTED_USER)).thenReturn(user);
         SavedTrainingRepository.delete(user, training);
         assertFalse(SavedTrainingRepository.of(user, training).isPresent());
@@ -48,7 +48,7 @@ public class SavedTrainingServiceTest extends AbstractServiceTest<SavedTrainingS
     public void testInsertTwice(@Mock HttpServletRequest request, @Mock HttpServletRequest second) throws SQLException {
 
         Training training = EntrainementRepository.getATraining().orElseThrow(SQLException::new);
-        User user = UserRepository.getUser(1).orElseThrow(SQLException::new);
+        User user = TestUtils.anyUser();
         SavedTrainingRepository.delete(user, training);
         assertFalse(SavedTrainingRepository.of(user, training).isPresent());
 
