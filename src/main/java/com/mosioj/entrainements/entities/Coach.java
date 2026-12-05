@@ -2,28 +2,18 @@ package com.mosioj.entrainements.entities;
 
 import com.google.gson.annotations.Expose;
 
-import javax.persistence.*;
 import java.util.Objects;
 
-@Entity(name = "COACH")
 public class Coach {
 
-    @Id
     @Expose
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(length = 50, unique = true)
     @Expose
     private String name;
 
-    @Column(length = 50)
     @Expose
     private String club;
-
-    public Coach() {
-        // Nothing to do, for Hibernate...
-    }
 
     /**
      * Class constructor.
@@ -51,10 +41,10 @@ public class Coach {
     @Override
     public String toString() {
         return "Coach{" +
-               "id=" + id +
-               ", name='" + name + '\'' +
-               ", club='" + club + '\'' +
-               '}';
+                "id=" + id +
+                ", name='" + name + '\'' +
+                ", club='" + club + '\'' +
+                '}';
     }
 
     @Override
@@ -68,5 +58,17 @@ public class Coach {
     @Override
     public int hashCode() {
         return Objects.hash(id);
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    public void setClub(String club) {
+        this.club = club;
     }
 }

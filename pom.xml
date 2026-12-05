@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.mosioj</groupId>
     <artifactId>entrainements-natation</artifactId>
-    <version>1.0.23-SNAPSHOT</version>
+    <version>1.0.24-SNAPSHOT</version>
     <name>ncalp38</name>
     <packaging>war</packaging>
 
@@ -23,7 +23,6 @@
         <!-- Max compatible Java 17 + Tomcat 9 (javax) -->
         <spring.version>5.3.39</spring.version>
         <spring-security.version>5.8.16</spring-security.version>
-        <hibernate.version>5.6.15.Final</hibernate.version>
 
         <!-- Mockito / ByteBuddy -->
         <mockito.version>5.14.2</mockito.version>
@@ -55,23 +54,6 @@
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-core</artifactId>
             <version>2.24.3</version>
-        </dependency>
-
-        <!-- Hibernate (javax) -->
-        <dependency>
-            <groupId>org.hibernate</groupId>
-            <artifactId>hibernate-core</artifactId>
-            <version>${hibernate.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.hibernate</groupId>
-            <artifactId>hibernate-c3p0</artifactId>
-            <version>${hibernate.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>javax.persistence</groupId>
-            <artifactId>javax.persistence-api</artifactId>
-            <version>2.2</version>
         </dependency>
 
         <!-- MySQL -->
@@ -195,16 +177,54 @@
     </profiles>
 
     <build>
+        <!-- Filtre par défaut = profil (DEV ou PROD) → sert au WAR / main resources -->
         <filters>
             <filter>${filter.properties.file}</filter>
         </filters>
+
         <resources>
             <resource>
                 <directory>src/main/resources</directory>
                 <filtering>true</filtering>
             </resource>
         </resources>
+
+        <!-- Déclaration testResources (le filtre PROD ne s'appliquera pas grâce au plugin ci-dessous) -->
+        <testResources>
+            <testResource>
+                <directory>src/test/resources</directory>
+                <filtering>true</filtering>
+            </testResource>
+        </testResources>
+
         <plugins>
+            <!-- Forcer les tests à toujours utiliser dev.properties -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <executions>
+                    <execution>
+                        <id>default-testResources</id>
+                        <phase>process-test-resources</phase>
+                        <goals>
+                            <goal>testResources</goal>
+                        </goals>
+                        <configuration>
+                            <filters>
+                                <!-- Toujours DEV pour les tests, même si -PPROD -->
+                                <filter>${maven.multiModuleProjectDirectory}/dev.properties</filter>
+                            </filters>
+                            <resources>
+                                <resource>
+                                    <directory>src/test/resources</directory>
+                                    <filtering>true</filtering>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>

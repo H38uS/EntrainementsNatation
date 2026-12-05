@@ -105,7 +105,7 @@ public class EntrainementsSearchService extends AbstractService {
         enrichWithSavedInformation(trainings, connectedUser);
 
         // Sending the response
-        long totalNbOfResults = EntrainementRepository.getNbOfResults(criteria, orderClause);
+        long totalNbOfResults = EntrainementRepository.getNbOfResults(criteria);
         EntrainementServiceResponse resp = new EntrainementServiceResponse(trainings, totalNbOfResults, limit);
         ServiceResponse.ok(resp, request).sentItAsJson(response);
     }

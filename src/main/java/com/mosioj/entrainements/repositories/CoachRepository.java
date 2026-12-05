@@ -1,47 +1,58 @@
 package com.mosioj.entrainements.repositories;
 
 import com.mosioj.entrainements.entities.Coach;
-import com.mosioj.entrainements.utils.db.HibernateUtil;
+import com.mosioj.entrainements.utils.db.JdbcUtil;
 import org.apache.commons.lang3.StringUtils;
-import org.hibernate.query.Query;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class CoachRepository {
 
-    /**
-     * @return Tous les entraineurs disponibles.
-     */
+    private static final NamedParameterJdbcTemplate jdbc = JdbcUtil.getJdbc();
+
+    private static final RowMapper<Coach> COACH_MAPPER = (rs, rowNum) -> {
+        Coach coach = new Coach(rs.getString("name"));
+        coach.setId(rs.getLong("id"));
+        coach.setClub(rs.getString("club"));
+        return coach;
+    };
+
     public static List<Coach> getCoach() {
-        return HibernateUtil.doQueryFetch(s -> s.createQuery("FROM COACH ORDER BY name", Coach.class).list());
+        return jdbc.query("SELECT * FROM COACH ORDER BY name", COACH_MAPPER);
     }
 
-    /**
-     * @param name The coach name.
-     * @return The coach object if found.
-     */
-    public static Optional<Coach> getCoachForName(String name) {
-        if (StringUtils.isBlank(name))
+    public static Optional<Coach> getById(Long id) {
+        if (id == null) {
             return Optional.empty();
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("FROM COACH ");
-        sb.append("WHERE name = :name ");
-
-        return HibernateUtil.doQueryOptional(s -> {
-            Query<Coach> query = s.createQuery(sb.toString(), Coach.class);
-            query.setParameter("name", name);
-            return query.uniqueResultOptional();
-        });
+        }
+        List<Coach> list = jdbc.query(
+                "SELECT * FROM COACH WHERE id = :id",
+                Map.of("id", id),
+                COACH_MAPPER
+        );
+        return list.stream().findFirst();
     }
 
-    /**
-     * Creates a new coach for this club.
-     *
-     * @param coachName The coach name.
-     */
+    public static Optional<Coach> getCoachForName(String name) {
+        if (StringUtils.isBlank(name)) {
+            return Optional.empty();
+        }
+        List<Coach> list = jdbc.query(
+                "SELECT * FROM COACH WHERE name = :name",
+                Map.of("name", name),
+                COACH_MAPPER
+        );
+        return list.stream().findFirst();
+    }
+
     public static void addCoach(String coachName) {
-        HibernateUtil.saveit(new Coach(coachName));
+        jdbc.update(
+                "INSERT INTO COACH (name) VALUES (:name)",
+                Map.of("name", coachName)
+        );
     }
 }

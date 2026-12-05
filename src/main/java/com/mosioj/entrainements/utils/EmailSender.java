@@ -1,11 +1,9 @@
 package com.mosioj.entrainements.utils;
 
-import java.io.UnsupportedEncodingException;
-import java.text.MessageFormat;
-import java.util.List;
-import java.util.Properties;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import com.mosioj.entrainements.repositories.UserRepository;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import javax.mail.Message;
 import javax.mail.MessagingException;
@@ -13,11 +11,11 @@ import javax.mail.Session;
 import javax.mail.Transport;
 import javax.mail.internet.InternetAddress;
 import javax.mail.internet.MimeMessage;
-
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
-import com.mosioj.entrainements.repositories.UserRepository;
+import java.io.UnsupportedEncodingException;
+import java.util.List;
+import java.util.Properties;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class EmailSender {
 
@@ -59,6 +57,11 @@ public class EmailSender {
      */
     public static void sendEmail(String to, String subject, String htmlText) {
         logger.info("Sending email to {}...", to);
+        String host = AppProperties.get().getProperty("host");
+        if (StringUtils.isEmpty(host)) {
+            logger.info("Mode test: on envoie pas d'email");
+            return;
+        }
 
         Properties properties = new Properties();
         properties.put("mail.smtp.host", AppProperties.get().getProperty("host"));

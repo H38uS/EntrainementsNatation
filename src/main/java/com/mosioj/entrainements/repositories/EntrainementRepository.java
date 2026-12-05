@@ -1,224 +1,405 @@
 package com.mosioj.entrainements.repositories;
 
 import com.mosioj.entrainements.entities.*;
-import com.mosioj.entrainements.utils.db.HibernateUtil;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-import org.hibernate.Session;
-import org.hibernate.Transaction;
-import org.hibernate.query.Query;
+import com.mosioj.entrainements.utils.db.JdbcUtil;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 
-import java.text.MessageFormat;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.time.LocalDateTime;
+import java.util.*;
 
 public class EntrainementRepository {
 
-    private static final Logger logger = LogManager.getLogger(EntrainementRepository.class);
+    private static final NamedParameterJdbcTemplate jdbc = JdbcUtil.getJdbc();
     public static final int MAX_RESULT = 10;
 
-    /**
-     * Only fetches the first 10 results.
-     *
-     * @return The days for which there are multiple trainings with same size and same coach.
-     */
-    public static Set<LocalDate> getDoublons() {
+    // =====================================================================
+    // RowMapper
+    // =====================================================================
 
-        final String queryText = " SELECT t.* " +
-                                 " FROM TRAINING t " +
-                                 "WHERE t.id in (select max(o.id)" +
-                                 "                from TRAINING o" +
-                                 "               group by o.date_seance, o.coach, o.size" +
-                                 "              having count(1) > 1)";
+    private static final RowMapper<Training> TRAINING_MAPPER = (rs, rowNum) -> mapTraining(rs);
 
-        return HibernateUtil.doQueryFetchAsSet(s -> {
-            Query<Training> query = s.createNativeQuery(queryText, Training.class);
-            query.setMaxResults(10);
-            return query.stream().map(Training::getDateSeance).collect(Collectors.toSet());
-        });
-    }
+    private static Training mapTraining(ResultSet rs) throws SQLException {
+        Training t = new Training();
 
-    /**
-     * @param date  The date of the training.
-     * @param size  The size of the training.
-     * @param coach The coach.
-     * @return All the matches (could be an empty list). Unordered list.
-     */
-    public static List<Training> getTrainings(LocalDate date, int size, Coach coach) {
-        final String queryText = "FROM TRAINING " +
-                                 "WHERE size = :size " +
-                                 "  AND date_seance = :date " +
-                                 "  AND coach = :coach ";
-        return HibernateUtil.doQueryFetch(s -> {
-            Query<Training> query = s.createQuery(queryText, Training.class);
-            query.setParameter("date", date);
-            query.setParameter("size", size);
-            query.setParameter("coach", coach);
-            return query.list();
-        });
-    }
+        t.setId(rs.getLong("id"));
+        t.setText(rs.getString("text"));
+        t.withSize(rs.getInt("size"));
+        t.setDateSeance(rs.getObject("date_seance", LocalDate.class));
 
-    /**
-     * @return A random training, if at least one exists.
-     */
-    public static Optional<Training> getARandomTraining() {
-        return HibernateUtil.doQueryOptional(s -> s.createQuery("FROM TRAINING order by rand()", Training.class)
-                                                   .setMaxResults(1)
-                                                   .uniqueResultOptional());
-    }
+        t.setRequiresPull(rs.getObject("requiresPull", Boolean.class));
+        t.setRequiresPlaques(rs.getObject("requiresPlaques", Boolean.class));
+        t.setRequiresPalmes(rs.getObject("requiresPalmes", Boolean.class));
 
-    /**
-     * @return Any training.
-     */
-    public static Optional<Training> getATraining() {
-        return HibernateUtil.doQueryOptional(s -> s.createQuery("FROM TRAINING", Training.class)
-                                                   .setMaxResults(1)
-                                                   .uniqueResultOptional());
-    }
-
-    /**
-     * @param criteria    This search criteria.
-     * @param orderClause The order clause.
-     * @param limit       The maximum number of rows that we are looking for.
-     * @param firstRow    The first result to retrieve. Starts at 0.
-     * @return Tous les entrainements qui font au moins cette longueur.
-     */
-    public static List<Training> getTrainings(SearchCriteria criteria, String orderClause, int limit, int firstRow) {
-
-        final String message = "Getting trainings with options: {0} starting at {1}";
-        logger.debug(MessageFormat.format(message, criteria, firstRow));
-
-        String queryText = buildFromWhereOrder(criteria.shouldUseOrOperator(), orderClause);
-        return HibernateUtil.doQueryFetch(s -> {
-            Query<Training> query = s.createQuery(queryText, Training.class);
-            bindParameters(criteria, query);
-            query.setMaxResults(limit);
-            query.setFirstResult(firstRow);
-            return query.list();
-        });
-    }
-
-    /**
-     * @param criteria    This search criteria.
-     * @param orderClause The order clause.
-     * @return The total count for this query.
-     */
-    public static long getNbOfResults(SearchCriteria criteria, String orderClause) {
-        return HibernateUtil.doQuerySingle(s -> {
-            Query<Long> query = s.createQuery("select count(*) " +
-                                              buildFromWhereOrder(criteria.shouldUseOrOperator(), orderClause),
-                                              Long.class);
-            bindParameters(criteria, query);
-            return query.getSingleResult();
-        });
-    }
-
-    /**
-     * Binds where clause parameters.
-     *
-     * @param criteria This search criteria.
-     * @param query    The produced query so far.
-     */
-    protected static void bindParameters(SearchCriteria criteria, Query<?> query) {
-        query.setParameter("minSize", criteria.getMinimalSize());
-        query.setParameter("maxSize", criteria.getMaximalSize());
-        query.setParameter("from", criteria.getFromMonthInclusive());
-        query.setParameter("to", criteria.getToMonthInclusive());
-        query.setParameter("coach", criteria.getCoach());
-        query.setParameter("day", criteria.getDayOfWeek());
-        query.setParameter("fav", criteria.getOnlInMyFav() ? 1 : 0);
-        query.setParameter("userId", criteria.getForUser());
-    }
-
-    /**
-     * Used to put in common code between fetch and count.
-     *
-     * @param useOrForDates Whether to use "OR" (true) or "AND" (false) operator.
-     * @param orderClause   The order columns.
-     * @return The query text starting from the from part.
-     */
-    private static String buildFromWhereOrder(boolean useOrForDates, String orderClause) {
-        if (!"rand()".equals(orderClause.trim())) {
-            orderClause = orderClause + ", createdAt desc";
+        Boolean isLongCourse = rs.getObject("isLongCourse", Boolean.class);
+        if (isLongCourse != null) {
+            t.setIsLongCourse(isLongCourse);
         }
-        String operator = useOrForDates ? " OR " : " AND ";
-        return "FROM TRAINING t " +
-               "WHERE size >= :minSize " +
-               "  AND size <= :maxSize " +
-               "  AND ( " +
-               "           EXTRACT(MONTH FROM date_seance) >= :from " +
-               "               " +
-               operator +
-               "           EXTRACT(MONTH FROM date_seance) <= :to " +
-               "      ) " +
-               "  AND (coach = :coach or :coach is null)" +
-               "  AND (DAYOFWEEK(date_seance) = :day or :day is null)" +
-               "  AND (:fav <> 1 or exists (select 1 from SAVED_TRAINING s where s.training = t.id and s.byUser = :userId)) " +
-               "ORDER BY " +
-               orderClause
-               ;
+
+        Boolean isCourseSizeDefinedForSure = rs.getObject("isCourseSizeDefinedForSure", Boolean.class);
+        if (isCourseSizeDefinedForSure != null) {
+            t.setIsCourseSizeDefinedForSure(isCourseSizeDefinedForSure);
+        }
+
+        t.setCreatedAt(rs.getObject("createdAt", LocalDateTime.class));
+        t.setUpdatedAt(rs.getObject("updatedAt", LocalDateTime.class));
+
+        Long coachId = rs.getObject("coach", Long.class);
+        if (coachId != null) {
+            CoachRepository.getById(coachId).ifPresent(t::withCoach);
+        }
+
+        Long createdById = rs.getObject("createdBy", Long.class);
+        if (createdById != null) {
+            UserRepository.getUser(createdById).ifPresent(t::setCreatedBy);
+        }
+
+        t.postLoad();
+        return t;
     }
 
-    /**
-     * @return L'entrainement s'il existe.
-     */
+    // =====================================================================
+    // Lectures
+    // =====================================================================
+
+    public static Set<LocalDate> getDoublons() {
+        String sql = """
+                SELECT t.date_seance
+                FROM TRAINING t
+                WHERE t.id IN (
+                    SELECT MAX(o.id)
+                    FROM TRAINING o
+                    GROUP BY o.date_seance, o.coach, o.size
+                    HAVING COUNT(1) > 1
+                )
+                LIMIT 10
+                """;
+
+        return new HashSet<>(jdbc.query(sql, (rs, i) -> rs.getObject("date_seance", LocalDate.class)));
+    }
+
+    public static List<Training> getTrainings(LocalDate date, int size, Coach coach) {
+        String sql = """
+                SELECT * FROM TRAINING
+                WHERE size = :size
+                  AND date_seance = :date
+                  AND (coach = :coachId OR (:coachId IS NULL AND coach IS NULL))
+                """;
+
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("size", size)
+                .addValue("date", date)
+                .addValue("coachId", coach != null ? coach.getId() : null);
+
+        return jdbc.query(sql, params, TRAINING_MAPPER);
+    }
+
+    public static Optional<Training> getARandomTraining() {
+        String sql = "SELECT * FROM TRAINING ORDER BY RAND() LIMIT 1";
+        List<Training> list = jdbc.query(sql, TRAINING_MAPPER);
+        return list.stream().findFirst();
+    }
+
+    public static Optional<Training> getATraining() {
+        String sql = "SELECT * FROM TRAINING LIMIT 1";
+        List<Training> list = jdbc.query(sql, TRAINING_MAPPER);
+        return list.stream().findFirst();
+    }
+
     public static Optional<Training> getById(Long id) {
-        return HibernateUtil.doQueryOptional(s -> getById(id, s));
+        if (id == null) {
+            return Optional.empty();
+        }
+        String sql = "SELECT * FROM TRAINING WHERE id = :id";
+        List<Training> list = jdbc.query(sql, Map.of("id", id), TRAINING_MAPPER);
+        return list.stream().findFirst();
     }
 
-    /**
-     * @return L'entrainement s'il existe.
-     */
-    public static Optional<Training> getById(Long id, Session session) {
-        return session.byId(Training.class).loadOptional(id);
+    public static List<Training> getTrainings(SearchCriteria criteria, String orderClause, int limit, int firstRow) {
+        String order = "rand()".equalsIgnoreCase(orderClause.trim())
+                ? "RAND()"
+                : orderClause + ", createdAt DESC";
+
+        String operator = criteria.shouldUseOrOperator() ? " OR " : " AND ";
+
+        String sql = """
+                SELECT t.* FROM TRAINING t
+                WHERE t.size >= :minSize
+                  AND t.size <= :maxSize
+                  AND (
+                        EXTRACT(MONTH FROM t.date_seance) >= :from
+                        %s
+                        EXTRACT(MONTH FROM t.date_seance) <= :to
+                      )
+                  AND (t.coach = :coachId OR :coachId IS NULL)
+                  AND (DAYOFWEEK(t.date_seance) = :day OR :day IS NULL)
+                  AND (:fav <> 1 OR EXISTS (
+                        SELECT 1 FROM SAVED_TRAINING s
+                        WHERE s.trainingId = t.id AND s.userId = :userId
+                      ))
+                ORDER BY %s
+                LIMIT :limit OFFSET :offset
+                """.formatted(operator, order);
+
+        MapSqlParameterSource params = buildSearchParams(criteria)
+                .addValue("limit", limit)
+                .addValue("offset", firstRow);
+
+        return jdbc.query(sql, params, TRAINING_MAPPER);
     }
 
-    /**
-     * @return Les modifications passées sur cet entrainement.
-     */
+    public static long getNbOfResults(SearchCriteria criteria) {
+        String operator = criteria.shouldUseOrOperator() ? " OR " : " AND ";
+
+        String sql = """
+                SELECT COUNT(*) FROM TRAINING t
+                WHERE t.size >= :minSize
+                  AND t.size <= :maxSize
+                  AND (
+                        EXTRACT(MONTH FROM t.date_seance) >= :from
+                        %s
+                        EXTRACT(MONTH FROM t.date_seance) <= :to
+                      )
+                  AND (t.coach = :coachId OR :coachId IS NULL)
+                  AND (DAYOFWEEK(t.date_seance) = :day OR :day IS NULL)
+                  AND (:fav <> 1 OR EXISTS (
+                        SELECT 1 FROM SAVED_TRAINING s
+                        WHERE s.trainingId = t.id AND s.userId = :userId
+                      ))
+                """.formatted(operator);
+
+        Long count = jdbc.queryForObject(sql, buildSearchParams(criteria), Long.class);
+        return count != null ? count : 0L;
+    }
+
+    private static MapSqlParameterSource buildSearchParams(SearchCriteria criteria) {
+        return new MapSqlParameterSource()
+                .addValue("minSize", criteria.getMinimalSize())
+                .addValue("maxSize", criteria.getMaximalSize())
+                .addValue("from", criteria.getFromMonthInclusive())
+                .addValue("to", criteria.getToMonthInclusive())
+                .addValue("coachId", criteria.getCoach() != null ? criteria.getCoach().getId() : null)
+                .addValue("day", criteria.getDayOfWeek())
+                .addValue("fav", criteria.getOnlInMyFav() ? 1 : 0)
+                .addValue("userId", criteria.getForUser() != null ? criteria.getForUser().getId() : null);
+    }
+
     public static List<AuditTraining> getAuditById(Long id) {
-        return HibernateUtil.doQueryFetch(s -> {
-            Query<AuditTraining> query = s.createQuery("FROM AUDIT_TRAINING WHERE trainingId = :id", AuditTraining.class);
-            query.setParameter("id", id);
-            return query.list();
+        String sql = "SELECT * FROM AUDIT_TRAINING WHERE trainingId = :id ORDER BY updatedAt DESC";
+
+        return jdbc.query(sql, Map.of("id", id), (rs, rowNum) -> {
+            AuditTraining audit = new AuditTraining();
+            audit.setId(rs.getLong("id"));
+            audit.setTrainingId(rs.getLong("trainingId"));
+            audit.setText(rs.getString("text"));
+            audit.setRequiresPull(rs.getObject("requiresPull", Boolean.class));
+            audit.setRequiresPlaques(rs.getObject("requiresPlaques", Boolean.class));
+            audit.setRequiresPalmes(rs.getObject("requiresPalmes", Boolean.class));
+            audit.setDateSeance(rs.getObject("date_seance", LocalDate.class));
+            audit.setSize(rs.getInt("size"));
+            audit.setIsLongCourse(rs.getObject("isLongCourse", Boolean.class));
+            audit.setIsCourseSizeDefinedForSure(rs.getObject("isCourseSizeDefinedForSure", Boolean.class));
+            audit.setUpdatedAt(rs.getObject("updatedAt", LocalDateTime.class));
+            audit.setModificationType(rs.getString("modificationType"));
+
+            Long coachId = rs.getObject("coach", Long.class);
+            if (coachId != null) {
+                CoachRepository.getById(coachId).ifPresent(audit::setCoach);
+            }
+
+            Long createdById = rs.getObject("createdBy", Long.class);
+            if (createdById != null) {
+                UserRepository.getUser(createdById).ifPresent(audit::setCreatedBy);
+            }
+
+            Long updatedById = rs.getObject("updatedBy", Long.class);
+            if (updatedById != null) {
+                UserRepository.getUser(updatedById).ifPresent(audit::setUpdatedBy);
+            }
+
+            return audit;
         });
     }
 
-    /**
-     * @param trainingText The training text to check.
-     * @return True if this training already exists.
-     */
     public static boolean exists(String trainingText) {
+        String sql = """
+                SELECT COUNT(*) FROM TRAINING
+                WHERE REPLACE(text, ' ', '') = :text
+                """;
 
-        StringBuilder sb = new StringBuilder();
-        sb.append("FROM TRAINING ");
-        sb.append("WHERE REPLACE(text, ' ', '') = :text ");
+        Long count = jdbc.queryForObject(sql,
+                Map.of("text", trainingText.replace(" ", "")),
+                Long.class);
 
-        return HibernateUtil.doQueryFetch(s -> {
-            Query<Training> query = s.createQuery(sb.toString(), Training.class);
-            query.setParameter("text", trainingText.replaceAll(" ", ""));
-            return query.list();
-        }).size() > 0;
+        return count != null && count > 0;
     }
 
-    /**
-     * Deletes the training corresponding to the given id if found.
-     *
-     * @param trainingId The identifier.
-     * @param deleteBy   The user that deletes this training.
-     */
+    // =====================================================================
+    // Écriture
+    // =====================================================================
+
+    public static void saveAudit(AuditTraining audit) {
+        String sql = """
+                INSERT INTO AUDIT_TRAINING (
+                    trainingId, coach, createdBy, text,
+                    requiresPull, requiresPlaques, requiresPalmes,
+                    date_seance, size, isLongCourse, isCourseSizeDefinedForSure,
+                    updatedAt, updatedBy, modificationType
+                ) VALUES (
+                    :trainingId, :coachId, :createdById, :text,
+                    :requiresPull, :requiresPlaques, :requiresPalmes,
+                    :dateSeance, :size, :isLongCourse, :isCourseSizeDefinedForSure,
+                    :updatedAt, :updatedById, :modificationType
+                )
+                """;
+
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("trainingId", audit.getTrainingId())
+                .addValue("coachId", audit.getCoach() != null ? audit.getCoach().getId() : null)
+                .addValue("createdById", audit.getCreatedBy() != null ? audit.getCreatedBy().getId() : null)
+                .addValue("text", audit.getText())
+                .addValue("requiresPull", audit.getRequiresPull())
+                .addValue("requiresPlaques", audit.getRequiresPlaques())
+                .addValue("requiresPalmes", audit.getRequiresPalmes())
+                .addValue("dateSeance", audit.getDateSeance())
+                .addValue("size", audit.getSize())
+                .addValue("isLongCourse", audit.getIsLongCourse())
+                .addValue("isCourseSizeDefinedForSure", audit.getIsCourseSizeDefinedForSure())
+                .addValue("updatedAt", LocalDateTime.now())
+                .addValue("updatedById", audit.getUpdatedBy() != null ? audit.getUpdatedBy().getId() : null)
+                .addValue("modificationType", audit.getModificationType());
+
+        jdbc.update(sql, params);
+    }
+
+    public static long save(Training training) {
+        String sql = """
+                INSERT INTO TRAINING (
+                    text, size, date_seance, coach, createdBy,
+                    requiresPull, requiresPlaques, requiresPalmes,
+                    isLongCourse, isCourseSizeDefinedForSure,
+                    createdAt, updatedAt
+                ) VALUES (
+                    :text, :size, :dateSeance, :coachId, :createdById,
+                    :requiresPull, :requiresPlaques, :requiresPalmes,
+                    :isLongCourse, :isCourseSizeDefinedForSure,
+                    :createdAt, :updatedAt
+                )
+                """;
+
+        LocalDateTime now = LocalDateTime.now();
+
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("text", training.getText())
+                .addValue("size", training.getSize())
+                .addValue("dateSeance", training.getDateSeance())
+                .addValue("coachId", training.getCoach().map(Coach::getId).orElse(null))
+                .addValue("createdById", training.getCreatedBy() != null ? training.getCreatedBy().getId() : null)
+                .addValue("requiresPull", training.doesRequirePull())
+                .addValue("requiresPlaques", training.doesRequirePlaques())
+                .addValue("requiresPalmes", training.doesRequirePalmes())
+                .addValue("isLongCourse", training.isLongCourse())
+                .addValue("isCourseSizeDefinedForSure", training.isCourseSizeDefinedForSure())
+                .addValue("createdAt", training.getCreatedAt() != null ? training.getCreatedAt() : now)
+                .addValue("updatedAt", now);
+
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbc.update(sql, params, keyHolder, new String[]{"id"});
+
+        Number key = keyHolder.getKey();
+        if (key == null) {
+            throw new IllegalStateException("Impossible de récupérer l'id généré pour TRAINING");
+        }
+
+        long id = key.longValue();
+        training.setId(id);
+        return id;
+    }
+
+    public static void update(Training training) {
+        String sql = """
+                UPDATE TRAINING SET
+                    text = :text,
+                    size = :size,
+                    date_seance = :dateSeance,
+                    coach = :coachId,
+                    requiresPull = :requiresPull,
+                    requiresPlaques = :requiresPlaques,
+                    requiresPalmes = :requiresPalmes,
+                    isLongCourse = :isLongCourse,
+                    isCourseSizeDefinedForSure = :isCourseSizeDefinedForSure,
+                    updatedAt = :updatedAt
+                WHERE id = :id
+                """;
+
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("id", training.getId())
+                .addValue("text", training.getText())
+                .addValue("size", training.getSize())
+                .addValue("dateSeance", training.getDateSeance())
+                .addValue("coachId", training.getCoach().map(Coach::getId).orElse(null))
+                .addValue("requiresPull", training.doesRequirePull())
+                .addValue("requiresPlaques", training.doesRequirePlaques())
+                .addValue("requiresPalmes", training.doesRequirePalmes())
+                .addValue("isLongCourse", training.isLongCourse())
+                .addValue("isCourseSizeDefinedForSure", training.isCourseSizeDefinedForSure())
+                .addValue("updatedAt", LocalDateTime.now());
+
+        jdbc.update(sql, params);
+    }
+
     public static void deleteIt(long trainingId, User deleteBy) {
-        HibernateUtil.doSomeWork(s -> {
-            Transaction t = s.beginTransaction();
-            getById(trainingId, s).ifPresent(training -> {
-                s.saveOrUpdate(AuditTraining.deletedBy(training, deleteBy));
-                s.remove(training);
-            });
-            t.commit();
+        JdbcUtil.doInTransaction(() -> {
+            Optional<Training> opt = getById(trainingId);
+            if (opt.isEmpty()) {
+                return;
+            }
+
+            Training training = opt.get();
+
+            // Audit
+            String auditSql = """
+                    INSERT INTO AUDIT_TRAINING (
+                        trainingId, coach, createdBy, text,
+                        requiresPull, requiresPlaques, requiresPalmes,
+                        date_seance, size, isLongCourse, isCourseSizeDefinedForSure,
+                        updatedAt, updatedBy, modificationType
+                    ) VALUES (
+                        :trainingId, :coachId, :createdById, :text,
+                        :requiresPull, :requiresPlaques, :requiresPalmes,
+                        :dateSeance, :size, :isLongCourse, :isCourseSizeDefinedForSure,
+                        :updatedAt, :updatedById, 'DELETE'
+                    )
+                    """;
+
+            MapSqlParameterSource auditParams = new MapSqlParameterSource()
+                    .addValue("trainingId", training.getId())
+                    .addValue("coachId", training.getCoach().map(Coach::getId).orElse(null))
+                    .addValue("createdById", training.getCreatedBy() != null ? training.getCreatedBy().getId() : null)
+                    .addValue("text", training.getText())
+                    .addValue("requiresPull", training.doesRequirePull())
+                    .addValue("requiresPlaques", training.doesRequirePlaques())
+                    .addValue("requiresPalmes", training.doesRequirePalmes())
+                    .addValue("dateSeance", training.getDateSeance())
+                    .addValue("size", training.getSize())
+                    .addValue("isLongCourse", training.isLongCourse())
+                    .addValue("isCourseSizeDefinedForSure", training.isCourseSizeDefinedForSure())
+                    .addValue("updatedAt", LocalDateTime.now())
+                    .addValue("updatedById", deleteBy != null ? deleteBy.getId() : null);
+
+            jdbc.update(auditSql, auditParams);
+
+            // Favoris
+            jdbc.update("DELETE FROM SAVED_TRAINING WHERE trainingId = :id", Map.of("id", trainingId));
+
+            // Entraînement
+            jdbc.update("DELETE FROM TRAINING WHERE id = :id", Map.of("id", trainingId));
         });
     }
-
 }

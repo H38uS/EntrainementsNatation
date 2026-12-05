@@ -2,23 +2,17 @@ package com.mosioj.entrainements.entities;
 
 import com.google.gson.annotations.Expose;
 
-import javax.persistence.*;
 
-@Entity(name = "USER_ROLES")
 public class UserRole {
 
     public static final String STANDARD_ROLE = "ROLE_USER";
     public static final String ADMIN_ROLE = "ROLE_ADMIN";
     public static final String MODIFICATION_ROLE = "ROLE_MODIF";
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(length = 50, unique = true)
     private String email;
 
-    @Column(length = 50)
     @Expose
     private String role;
 

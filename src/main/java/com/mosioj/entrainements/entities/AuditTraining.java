@@ -1,68 +1,47 @@
 package com.mosioj.entrainements.entities;
 
-import org.hibernate.annotations.UpdateTimestamp;
-
-import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-@Entity(name = "AUDIT_TRAINING")
 public class AuditTraining {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column
     private Long trainingId;
 
-    @ManyToOne
-    @JoinColumn(name = "coach")
     private Coach coach;
 
-    @ManyToOne
-    @JoinColumn(name = "createdBy")
     private User createdBy;
 
-    @Column(length = 4000)
     private String text;
 
-    @Column
     private Boolean requiresPull;
 
-    @Column
     private Boolean requiresPlaques;
 
-    @Column
     private Boolean requiresPalmes;
 
-    @Column(name = "date_seance")
     private LocalDate dateSeance;
 
-    /** Size of the training, in meters */
-    @Column(nullable = false)
+    /**
+     * Size of the training, in meters
+     */
     private int size;
 
-    @Column(nullable = false)
     private Boolean isLongCourse;
 
-    @Column(nullable = false)
     private Boolean isCourseSizeDefinedForSure;
 
-    @Column
-    @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    @ManyToOne
-    @JoinColumn(name = "updatedBy")
     private User updatedBy;
 
-    @Column(length = 50)
     private String modificationType;
 
-    /** Default constructor. */
+    /**
+     * Default constructor.
+     */
     public AuditTraining() {
-        // Used by Hibernate
     }
 
     /**
@@ -133,5 +112,121 @@ public class AuditTraining {
         if (o == null || getClass() != o.getClass()) return false;
         AuditTraining training = (AuditTraining) o;
         return id.equals(training.id);
+    }
+
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    public void setTrainingId(long trainingId) {
+        this.trainingId = trainingId;
+    }
+
+    public void setText(String text) {
+        this.text = text;
+    }
+
+    public void setRequiresPull(Boolean requiresPull) {
+        this.requiresPull = requiresPull;
+    }
+
+    public void setRequiresPlaques(Boolean requiresPlaques) {
+        this.requiresPlaques = requiresPlaques;
+    }
+
+    public void setRequiresPalmes(Boolean requiresPalmes) {
+        this.requiresPalmes = requiresPalmes;
+    }
+
+    public void setDateSeance(LocalDate dateSeance) {
+        this.dateSeance = dateSeance;
+    }
+
+    public void setSize(int size) {
+        this.size = size;
+    }
+
+    public void setIsLongCourse(Boolean isLongCourse) {
+        this.isLongCourse = isLongCourse;
+    }
+
+    public void setIsCourseSizeDefinedForSure(Boolean isCourseSizeDefinedForSure) {
+        this.isCourseSizeDefinedForSure = isCourseSizeDefinedForSure;
+    }
+
+    public void setModificationType(String modificationType) {
+        this.modificationType = modificationType;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public void setCoach(Coach coach) {
+        this.coach = coach;
+    }
+
+    public void setCreatedBy(User user) {
+        this.createdBy = user;
+    }
+
+    public void setUpdatedBy(User user) {
+        this.updatedBy = user;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getTrainingId() {
+        return trainingId;
+    }
+
+    public Coach getCoach() {
+        return coach;
+    }
+
+    public User getCreatedBy() {
+        return createdBy;
+    }
+
+    public String getText() {
+        return text;
+    }
+
+    public Boolean getRequiresPull() {
+        return requiresPull;
+    }
+
+    public Boolean getRequiresPlaques() {
+        return requiresPlaques;
+    }
+
+    public Boolean getRequiresPalmes() {
+        return requiresPalmes;
+    }
+
+    public LocalDate getDateSeance() {
+        return dateSeance;
+    }
+
+    public int getSize() {
+        return size;
+    }
+
+    public Boolean getIsLongCourse() {
+        return isLongCourse;
+    }
+
+    public Boolean getIsCourseSizeDefinedForSure() {
+        return isCourseSizeDefinedForSure;
+    }
+
+    public User getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public String getModificationType() {
+        return modificationType;
     }
 }
