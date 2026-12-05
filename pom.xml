@@ -25,7 +25,7 @@
         <spring-security.version>5.8.16</spring-security.version>
 
         <!-- Mockito / ByteBuddy -->
-        <mockito.version>5.14.2</mockito.version>
+        <mockito.version>5.25.0</mockito.version>
         <bytebuddy.version>1.12.18</bytebuddy.version>
     </properties>
 
