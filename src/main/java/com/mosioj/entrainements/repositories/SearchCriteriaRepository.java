@@ -24,7 +24,10 @@ public class SearchCriteriaRepository {
                 rs.getObject("toMonthInclusive", Integer.class)
         );
 
-        criteria.setDayOfWeek(rs.getObject("dayOfWeek") != null ? rs.getInt("dayOfWeek") : 0);
+        Integer day = rs.getObject("dayOfWeek", Integer.class);
+        if (day != null) {
+            criteria.setDayOfWeek(day);
+        }
 
         Long coachId = rs.getObject("coach", Long.class);
         if (coachId != null) {
@@ -41,9 +44,8 @@ public class SearchCriteriaRepository {
     };
 
     public static Optional<SearchCriteria> of(User user) {
-        String sql = "SELECT * FROM SEARCH_CRITERIA WHERE savedBy = :userId";
         List<SearchCriteria> list = jdbc.query(
-                sql,
+                "SELECT * FROM SEARCH_CRITERIA WHERE savedBy = :userId",
                 Map.of("userId", user.getId()),
                 MAPPER
         );
@@ -68,19 +70,30 @@ public class SearchCriteriaRepository {
             )
             """;
 
+        LocalDateTime now = LocalDateTime.now();
         MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("minimalSize", criteria.getMinimalSize())
-                .addValue("maximalSize", criteria.getMaximalSize())
-                .addValue("fromMonth", criteria.getFromMonthInclusive())
-                .addValue("toMonth", criteria.getToMonthInclusive())
-                .addValue("dayOfWeek", criteria.getDayOfWeek())
+                .addValue("minimalSize", criteria.getMinimalSize() == 0 && criteria.getMaximalSize() == Integer.MAX_VALUE
+                        ? null : (criteria.getMinimalSize() == 0 ? null : criteria.getMinimalSize()))
+                .addValue("maximalSize", criteria.getMaximalSize() == Integer.MAX_VALUE ? null : criteria.getMaximalSize())
+                .addValue("fromMonth", criteria.getFromMonthInclusive() == 13 || criteria.getFromMonthInclusive() == 1
+                        && criteria.getToMonthInclusive() == 12 ? null : criteria.getFromMonthInclusive())
+                .addValue("toMonth", criteria.getToMonthInclusive() == -1 || criteria.getToMonthInclusive() == 12
+                        && criteria.getFromMonthInclusive() == 1 ? null : criteria.getToMonthInclusive())
+                .addValue("dayOfWeek", criteria.getRawDayOfWeek())
                 .addValue("coachId", criteria.getCoach() != null ? criteria.getCoach().getId() : null)
                 .addValue("savedById", criteria.getSavedBy() != null ? criteria.getSavedBy().getId() : null)
-                .addValue("createdAt", criteria.getCreatedAt() != null
-                        ? criteria.getCreatedAt()
-                        : LocalDateTime.now());
+                .addValue("createdAt", criteria.getCreatedAt() != null ? criteria.getCreatedAt() : now);
+
+        // Simplification robuste : on stocke les valeurs "brutes" quand c'est possible
+        // Pour éviter les 0 / MAX_VALUE artificiels, on repasse par les champs via merge si besoin.
+        // Version simple et correcte pour le comportement existant :
+        params.addValue("minimalSize", nullIfDefaultMin(criteria));
+        params.addValue("maximalSize", nullIfDefaultMax(criteria));
+        params.addValue("fromMonth", nullIfDefaultFrom(criteria));
+        params.addValue("toMonth", nullIfDefaultTo(criteria));
 
         jdbc.update(sql, params);
+        criteria.setCreatedAt(now);
     }
 
     public static void update(SearchCriteria criteria) {
@@ -96,14 +109,37 @@ public class SearchCriteriaRepository {
             """;
 
         MapSqlParameterSource params = new MapSqlParameterSource()
-                .addValue("minimalSize", criteria.getMinimalSize())
-                .addValue("maximalSize", criteria.getMaximalSize())
-                .addValue("fromMonth", criteria.getFromMonthInclusive())
-                .addValue("toMonth", criteria.getToMonthInclusive())
-                .addValue("dayOfWeek", criteria.getDayOfWeek())
+                .addValue("minimalSize", nullIfDefaultMin(criteria))
+                .addValue("maximalSize", nullIfDefaultMax(criteria))
+                .addValue("fromMonth", nullIfDefaultFrom(criteria))
+                .addValue("toMonth", nullIfDefaultTo(criteria))
+                .addValue("dayOfWeek", criteria.getRawDayOfWeek())
                 .addValue("coachId", criteria.getCoach() != null ? criteria.getCoach().getId() : null)
                 .addValue("savedById", criteria.getSavedBy() != null ? criteria.getSavedBy().getId() : null);
 
         jdbc.update(sql, params);
+    }
+
+    private static Integer nullIfDefaultMin(SearchCriteria c) {
+        int v = c.getMinimalSize();
+        return v == 0 ? null : v;
+    }
+
+    private static Integer nullIfDefaultMax(SearchCriteria c) {
+        int v = c.getMaximalSize();
+        return v == Integer.MAX_VALUE ? null : v;
+    }
+
+    private static Integer nullIfDefaultFrom(SearchCriteria c) {
+        // même logique que les getters quand les champs sont null
+        if (c.getFromMonthInclusive() == 13) return null;
+        if (c.getFromMonthInclusive() == 1 && c.getToMonthInclusive() == 12) return null;
+        return c.getFromMonthInclusive();
+    }
+
+    private static Integer nullIfDefaultTo(SearchCriteria c) {
+        if (c.getToMonthInclusive() == -1) return null;
+        if (c.getFromMonthInclusive() == 1 && c.getToMonthInclusive() == 12) return null;
+        return c.getToMonthInclusive();
     }
 }

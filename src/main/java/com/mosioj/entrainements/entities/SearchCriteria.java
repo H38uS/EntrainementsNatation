@@ -1,154 +1,82 @@
 package com.mosioj.entrainements.entities;
 
 import com.google.gson.annotations.Expose;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
 
 public class SearchCriteria {
 
-    private Long id;
-
-    /**
-     * The minimal size of the training.
-     */
     @Expose
     private Integer minimalSize;
 
-    /**
-     * The maximal size of the training.
-     */
     @Expose
     private Integer maximalSize;
 
-    /**
-     * The starting month of the search, inclusive. 01 is for January.
-     */
     @Expose
     private Integer fromMonthInclusive;
 
-    /**
-     * The ending month of the search, inclusive. 01 is for January.
-     */
     @Expose
     private Integer toMonthInclusive;
 
-    /**
-     * The day of week. 1 = Monday, 2 = Tuesday, etc.
-     */
+    /** 1 = Monday, 2 = Tuesday, … 7 = Sunday (format applicatif) */
     @Expose
     private Integer dayOfWeek;
 
-    /**
-     * To filter the training with our own list of preferred ones.
-     */
     private boolean onlyInMyFav;
 
-    /**
-     * The user performing this search request.
-     */
     private User forUser;
 
-    /**
-     * This search coach
-     */
     @Expose
     private Coach coach;
 
-    /**
-     * The optional user that might have saved this.
-     */
     private User savedBy;
 
-    @CreationTimestamp
     @Expose
     private LocalDateTime createdAt;
 
-    /**
-     * Default constructor.
-     */
     private SearchCriteria() {
     }
 
-    /**
-     * Filters on a coach.
-     *
-     * @param coach The coach.
-     */
     public void setCoach(Coach coach) {
         this.coach = coach;
     }
 
-    /**
-     * Sets a new day of week.
-     *
-     * @param dayOfWeek The day of week. 1 = Monday, 2 = Tuesday, etc.
-     */
     public void setDayOfWeek(int dayOfWeek) {
         this.dayOfWeek = dayOfWeek;
     }
 
-    /**
-     * Link this criteria to a user.
-     *
-     * @param user The optional user that might have saved this.
-     */
     public void setUser(User user) {
         this.savedBy = user;
     }
 
-    /**
-     * @param onlyInMyFav True to filter the training with our own list of preferred ones.
-     */
     public void setOnlyMyFav(boolean onlyInMyFav) {
         this.onlyInMyFav = onlyInMyFav;
     }
 
-    /**
-     * @return True to filter the training with our own list of preferred ones.
-     */
     public boolean getOnlInMyFav() {
         return onlyInMyFav;
     }
 
-    /**
-     * @return The user performing this search request.
-     */
     public User getForUser() {
         return forUser;
     }
 
-    /**
-     * @param forUser The user performing this search request.
-     */
     public void setForUser(User forUser) {
         this.forUser = forUser;
     }
 
-    /**
-     * @return True if and only if we should use OR for months.
-     */
     public boolean shouldUseOrOperator() {
         return getFromMonthInclusive() > getToMonthInclusive();
     }
 
-    /**
-     * @return The minimal size of the training.
-     */
     public int getMinimalSize() {
         return minimalSize == null ? 0 : minimalSize;
     }
 
-    /**
-     * @return The maximal size of the training.
-     */
     public int getMaximalSize() {
         return maximalSize == null ? Integer.MAX_VALUE : maximalSize;
     }
 
-    /**
-     * @return The starting month of the search, inclusive. 01 is for January.
-     */
     public int getFromMonthInclusive() {
         if (fromMonthInclusive == null) {
             return toMonthInclusive == null ? 1 : 13;
@@ -156,9 +84,6 @@ public class SearchCriteria {
         return fromMonthInclusive;
     }
 
-    /**
-     * @return The ending month of the search, inclusive. 01 is for January.
-     */
     public int getToMonthInclusive() {
         if (toMonthInclusive == null) {
             return fromMonthInclusive == null ? 12 : -1;
@@ -166,39 +91,30 @@ public class SearchCriteria {
         return toMonthInclusive;
     }
 
-    /**
-     * @return The coach on which we want to filter if any, or null.
-     */
     public Coach getCoach() {
         return coach;
     }
 
     /**
-     * MySQL format: 1 = Sunday, 2 = Monday, etc.
-     *
-     * @return The day of week to filter on in MySQL.
+     * Valeur brute stockée (1 = Monday … 7 = Sunday). Peut être null.
      */
-    public Integer getDayOfWeek() {
-        if (dayOfWeek != null) {
-            if (dayOfWeek == 7) {
-                // Sunday
-                return 1;
-            }
-            // Monday goes from 1 to 2, Tuesday from 2 to 3, etc.
-            return dayOfWeek + 1;
-        }
+    public Integer getRawDayOfWeek() {
         return dayOfWeek;
     }
 
     /**
-     * All parameters might be null.
-     *
-     * @param maximalSize        The minimal size of the training.
-     * @param minimalSize        The maximal size of the training.
-     * @param toMonthInclusive   The starting month of the search, inclusive. 01 is for January.
-     * @param fromMonthInclusive The ending month of the search, inclusive. 01 is for January.
-     * @return A new search criteria.
+     * Format MySQL pour les requêtes TRAINING : 1 = Sunday, 2 = Monday, …
      */
+    public Integer getDayOfWeek() {
+        if (dayOfWeek != null) {
+            if (dayOfWeek == 7) {
+                return 1; // Sunday
+            }
+            return dayOfWeek + 1;
+        }
+        return null;
+    }
+
     public static SearchCriteria build(Integer minimalSize,
                                        Integer maximalSize,
                                        Integer fromMonthInclusive,
@@ -225,12 +141,6 @@ public class SearchCriteria {
                 '}';
     }
 
-    /**
-     * Updates the current state in order to match the provided object (without the identifier).
-     *
-     * @param newOne The object holding the new values.
-     * @return The modified state.
-     */
     public SearchCriteria merge(SearchCriteria newOne) {
         this.minimalSize = newOne.minimalSize;
         this.maximalSize = newOne.maximalSize;

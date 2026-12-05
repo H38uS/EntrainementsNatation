@@ -11,7 +11,6 @@ import com.mosioj.entrainements.service.AbstractServiceTest;
 import com.mosioj.entrainements.service.response.EntrainementServiceResponse;
 import com.mosioj.entrainements.service.response.ServiceResponse;
 import com.mosioj.entrainements.utils.TextUtils;
-import com.mosioj.entrainements.utils.db.HibernateUtil;
 import org.junit.jupiter.api.Test;
 import org.mockito.AdditionalMatchers;
 import org.mockito.ArgumentMatchers;
@@ -76,7 +75,7 @@ public class EntrainementsSearchServiceTest extends AbstractServiceTest<Entraine
         // One saved training
         Training training = EntrainementRepository.getATraining().orElseThrow(SQLException::new);
         SavedTrainingRepository.delete(user, training);
-        HibernateUtil.saveit(SavedTraining.of(user, training));
+        SavedTrainingRepository.save(SavedTraining.of(user, training));
 
         when(r1.getParameter(Mockito.anyString())).thenReturn("");
 
@@ -86,7 +85,7 @@ public class EntrainementsSearchServiceTest extends AbstractServiceTest<Entraine
         List<Training> trainings = resp.getMessage()
                                        .getTrainings()
                                        .stream()
-                                       .filter(t -> !SavedTrainingRepository.of(user, t).isPresent())
+                                       .filter(t -> SavedTrainingRepository.of(user, t).isEmpty())
                                        .collect(Collectors.toList());
         assertFalse(trainings.isEmpty(), "Aucun entrainement non favoris...");
 
@@ -99,8 +98,8 @@ public class EntrainementsSearchServiceTest extends AbstractServiceTest<Entraine
         trainings = resp.getMessage()
                         .getTrainings()
                         .stream()
-                        .filter(t -> !SavedTrainingRepository.of(user, t).isPresent())
-                        .collect(Collectors.toList());
+                        .filter(t -> SavedTrainingRepository.of(user, t).isEmpty())
+                        .toList();
         assertTrue(trainings.isEmpty(), "Ces entrainements ne sont pas dans les favoris... => " + trainings);
     }
 
